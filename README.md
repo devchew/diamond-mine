@@ -28,6 +28,19 @@ bash scripts/run.sh --no-build # open the last build
 
 VS Code: **Ctrl+Shift+B** builds. Use *Terminal > Run Task > CHGame: Run in emulator* to preview.
 
+## Web version (GitHub Pages)
+
+Every push to `master` builds the game and deploys it with the
+[web build of CHGame Emulator](https://github.com/joyrider3774/chgame_emulator) to GitHub Pages
+(`.github/workflows/page.yml`). In the repository settings, set *Pages > Source* to *GitHub Actions*.
+
+To preview it locally:
+
+```bash
+bash scripts/web.sh --serve    # build, assemble _site/, serve on http://127.0.0.1:8000/
+bash scripts/web.sh --no-build # assemble _site/ from the last build
+```
+
 To flash a real device, open `DiamondMine/DiamondMine.ino` in Arduino IDE, pick *CHGame Boards > CHGame Rev1*
 and press Upload.
 
