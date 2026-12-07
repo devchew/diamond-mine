@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "shell": {
+      "executable": "C:/Program Files/Git/bin/bash.exe",
+      "args": ["-c"]
+    }
+  },
+  "tasks": [
+    {
+      "label": "CHGame: Setup",
+      "type": "shell",
+      "command": "bash scripts/setup.sh",
+      "problemMatcher": []
+    },
+    {
+      "label": "CHGame: Build",
+      "type": "shell",
+      "command": "bash scripts/build.sh rev1",
+      "group": { "kind": "build" },
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "CHGame: Run in emulator",
+      "type": "shell",
+      "command": "bash scripts/run.sh rev1",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$gcc"
+    }
+  ]
+}
