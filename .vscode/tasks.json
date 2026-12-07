@@ -26,6 +26,13 @@
       "command": "bash scripts/run.sh rev1",
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": "$gcc"
+    },
+    {
+      "label": "CHGame: Web preview",
+      "type": "shell",
+      "command": "bash scripts/web.sh --serve",
+      "isBackground": true,
+      "problemMatcher": []
     }
   ]
 }

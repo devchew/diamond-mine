@@ -1,0 +1,69 @@
+# Builds Diamond Mine and deploys it to GitHub Pages together with the CHGame web emulator.
+name: Deploy game to Pages
+
+on:
+  # Runs on pushes targeting the default branch
+  push:
+    branches: ["master"]
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
+# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+env:
+  # Lets arduino-cli find the CHGame core without writing a config file.
+  ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS: https://github.com/bateske/CHGame/releases/latest/download/package_chgame_index.json
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup arduino-cli
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache Arduino core and web emulator
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            tools/emulator-web
+          key: chgame-${{ runner.os }}-${{ hashFiles('scripts/common.sh') }}
+
+      - name: Install CHGame core
+        run: bash scripts/setup.sh --core-only
+
+      - name: Build game and assemble site
+        run: bash scripts/web.sh
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -13,6 +13,22 @@ EMU_ZIP="CHGame_Emulator-windows-latest_x86_64.zip"
 EMU_SHA256="a219cd9b07f06fc268e2c829904b0c443ac05f9345e59f7b28263cdfe06cda78"
 EMU_URL="https://github.com/joyrider3774/chgame_emulator/releases/download/$EMU_VERSION/$EMU_ZIP"
 
+# Web (WebAssembly) build of the same emulator, for scripts/web.sh and GitHub Pages.
+WEB_EMU_DIR="$ROOT/tools/emulator-web"
+WEB_EMU_ZIP="CHGame_Emulator-web.zip"
+WEB_EMU_SHA256="e5069480c0e9939767156e770cecfff6adfbbcfda306d5fc9156cf67a9d05b69"
+WEB_EMU_URL="https://github.com/joyrider3774/chgame_emulator/releases/download/$EMU_VERSION/$WEB_EMU_ZIP"
+SITE_DIR="$ROOT/_site"
+
+# unzip_to <zip> <dir>: unzip, or PowerShell where unzip is missing.
+unzip_to() {
+  if command -v unzip >/dev/null 2>&1; then
+    unzip -oq "$1" -d "$2"
+  else
+    powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$1")' -DestinationPath '$(cygpath -w "$2")'"
+  fi
+}
+
 # arduino-cli: PATH first, then the copy bundled with Arduino IDE 2.x.
 if command -v arduino-cli >/dev/null 2>&1; then
   ARDUINO_CLI="arduino-cli"
