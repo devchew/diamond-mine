@@ -41,6 +41,7 @@ The workspace recommends these in `.vscode/extensions.json`, so VS Code offers t
 |---|---|
 | [CHGame Emulator](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator) (`devchew.chgame-emulator`) | runs the game inside VS Code and reloads it after each build ([below](#emulator-vs-code)) |
 | [C/C++](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools) (`ms-vscode.cpptools`) | IntelliSense for the sketch and the CHGame libraries ([below](#intellisense-vs-code)) |
+| [Rok Sprite Lite](https://marketplace.visualstudio.com/items?itemName=RokRage.rok-sprite-lite) (`RokRage.rok-sprite-lite`) | pixel-art editor for the PNGs in `sprites/` ([below](#sprites)) |
 
 Tasks (*Terminal > Run Task*): *CHGame: Setup*, *CHGame: Build*, *CHGame: Convert sprites*, *CHGame: Web preview*.
 
@@ -52,7 +53,7 @@ Sprites are PNG files in `sprites/`. `scripts/png2h.py` converts them all into o
 ### Palette
 
 The screen shows 16 colours at a time. The palette is `sprites/diamond-mine.hex`, a Lospec `.hex` file
-(one `RRGGBB` a line). Import it in your sprite editor. In Rok Sprite Lite, use the Lospec `.hex`
+(one `RRGGBB` a line). Import it in the sprite editor. In the Rok Sprite Lite extension, use the Lospec `.hex`
 palette import. Then draw only with these colours:
 
 | # | Colour | Use | # | Colour | Use |
