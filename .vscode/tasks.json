@@ -28,6 +28,12 @@
       "problemMatcher": "$gcc"
     },
     {
+      "label": "CHGame: Convert sprites",
+      "type": "shell",
+      "command": "python3 scripts/png2h.py",
+      "problemMatcher": []
+    },
+    {
       "label": "CHGame: Web preview",
       "type": "shell",
       "command": "bash scripts/web.sh --serve",

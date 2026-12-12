@@ -1,6 +1,10 @@
 #include <CHGame.h>
 #include <sprites.h>
 
+// Sprites by type: SPR_TILES[MAP_*], SPR_MACHINES[ENTITY_* - 1].
+static const uint8_t *const SPR_TILES[] = { SPR_EMPTY, SPR_STONE, SPR_IRON };
+static const uint8_t *const SPR_MACHINES[] = { SPR_CONVEYOR, SPR_DRILL, SPR_EXTRACTOR };
+
 #define GRID_SIZE 16
 
 
@@ -120,10 +124,10 @@ void drawMap() {
             if (entitiesMap[i][j] != ENTITY_NONE) {
                 // Draw entity sprite
                 const uint8_t *sprite = SPR_MACHINES[entitiesMap[i][j] - 1];
-                gfx_blit(sprite, i * GRID_SIZE, j * GRID_SIZE, SPRITE_W, SPRITE_H, SPRITE_TRANSPARENT);
+                gfx_blit(sprite, i * GRID_SIZE, j * GRID_SIZE, GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
             } else {
                 // Draw base map tile
-                gfx_blit(SPR_TILES[base_map[i][j]], i * GRID_SIZE, j * GRID_SIZE, SPRITE_W, SPRITE_H, -1);
+                gfx_blit(SPR_TILES[base_map[i][j]], i * GRID_SIZE, j * GRID_SIZE, GRID_SIZE, GRID_SIZE, -1);
             }        }
     }
 }
@@ -172,7 +176,7 @@ void drawBar() {
 void setup() {
     chgame.boot();                    // buttons; START held 3 s goes back to the menu
     gfx_begin(GFX_DIV2, GFX_12BPP);   // the panel: 128x128, 16 colours on screen
-    pal::init();                      // the house colours (INK, WHITE, FELT, GOLD ...)
+    pal::init(SPRITE_PALETTE);        // our palette, sprites/diamond-mine.hex (0 black, 1 white)
     initMap();
     initEntities();
     chgame.setFrameRate(60);
@@ -189,7 +193,7 @@ void loop() {
  
     gfx_wait();                       // the last frame has gone out: draw the next
     pal::commit();
-    gfx_clear(FELT);
+    gfx_clear(INK);
     drawMap();
     highlightCell(cursorX, cursorY);
     drawBar();
