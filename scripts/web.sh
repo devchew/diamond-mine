@@ -28,7 +28,7 @@ echo "== CHGame web emulator $EMU_VERSION =="
 if [ -z "$(find_web_emulator)" ]; then
   mkdir -p "$WEB_EMU_DIR"
   curl -fL -o "$WEB_EMU_DIR/$WEB_EMU_ZIP" "$WEB_EMU_URL"
-  (cd "$WEB_EMU_DIR" && echo "$WEB_EMU_SHA256  $WEB_EMU_ZIP" | sha256sum -c -)
+  sha256_check "$WEB_EMU_SHA256" "$WEB_EMU_DIR/$WEB_EMU_ZIP"
   unzip_to "$WEB_EMU_DIR/$WEB_EMU_ZIP" "$WEB_EMU_DIR"
   rm -f "$WEB_EMU_DIR/$WEB_EMU_ZIP"
 fi
@@ -42,7 +42,7 @@ cp -R "$(dirname "$EMU_HTML")"/. "$SITE_DIR"/
 cp "$BIN" "$SITE_DIR/$SKETCH_NAME.bin"
 
 # Cache-buster, so browsers fetch the new .bin after each deploy.
-VER="$(sha256sum "$BIN" | cut -c1-12)"
+VER="$(sha256_of "$BIN" | cut -c1-12)"
 ROM="$SKETCH_NAME.bin?v=$VER"
 PLAY="CHGame_Emulator.html?board=rev1&rom=$SKETCH_NAME.bin%3Fv%3D$VER"
 PLAY_HTML="CHGame_Emulator.html?board=rev1&amp;rom=$SKETCH_NAME.bin%3Fv%3D$VER"

@@ -1,4 +1,7 @@
 {
+    "files.associations": {
+        "*.ino": "cpp"
+    },
     "workbench.colorCustomizations": {
         "activityBar.background": "#1E1E5C",
         "titleBar.activeBackground": "#2A2A81",

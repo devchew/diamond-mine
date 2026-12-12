@@ -3,6 +3,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_cli
+require_rosetta
 
 BOARD="${1:-rev1}"
 FQBN="$(fqbn_for "$BOARD")"

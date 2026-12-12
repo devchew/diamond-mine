@@ -57,7 +57,7 @@ void loop() {
     pal::commit();
     gfx_clear(FELT);
     panel(4, 4, 120, 22, 4, FELT_DK, GOLD);
-    text35x2s(10, 9, "HELLO", WHITE);
+    text35x2s(10, 9, "HELLO world", WHITE);
     char buf[8];
     fmtInt(buf, data.count);
     text35(116 - text35Width(buf), 13, buf, GOLD);

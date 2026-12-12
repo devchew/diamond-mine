@@ -1,9 +1,11 @@
 {
   "version": "2.0.0",
-  "options": {
-    "shell": {
-      "executable": "C:/Program Files/Git/bin/bash.exe",
-      "args": ["-c"]
+  "windows": {
+    "options": {
+      "shell": {
+        "executable": "C:/Program Files/Git/bin/bash.exe",
+        "args": ["-c"]
+      }
     }
   },
   "tasks": [
@@ -11,6 +13,12 @@
       "label": "CHGame: Setup",
       "type": "shell",
       "command": "bash scripts/setup.sh",
+      "problemMatcher": []
+    },
+    {
+      "label": "CHGame: Update IntelliSense",
+      "type": "shell",
+      "command": "bash scripts/intellisense.sh rev1",
       "problemMatcher": []
     },
     {

@@ -26,4 +26,4 @@ BIN="$BUILD_DIR/$SKETCH_NAME.ino.bin"
 [ -f "$BIN" ] || { echo "error: $BIN not found. Build first." >&2; exit 1; }
 
 echo "== Launching emulator ($BOARD) =="
-"$EMU" "$(cygpath -w "$BIN")" --board "$BOARD" --scale 4
+"$EMU" "$(native_path "$BIN")" --board "$BOARD" --scale 4
