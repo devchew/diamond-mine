@@ -19,37 +19,12 @@ case "$(uname -s)" in
 esac
 HOST_ARCH="$(uname -m)"
 
-# Desktop emulator build for this host (empty EMU_ZIP = no prebuilt build available).
-case "$HOST_OS/$HOST_ARCH" in
-  windows/*)
-    EMU_ZIP="CHGame_Emulator-windows-latest_x86_64.zip"
-    EMU_SHA256="a219cd9b07f06fc268e2c829904b0c443ac05f9345e59f7b28263cdfe06cda78" ;;
-  macos/arm64)
-    EMU_ZIP="CHGame_Emulator-macos-26_arm64.zip"
-    EMU_SHA256="3e6416e56bd57b85832a261bf265deaa0dd5c125191cdaaa3a2de8edbf4d7ea7" ;;
-  macos/x86_64)
-    EMU_ZIP="CHGame_Emulator-macos-26-intel_intel.zip"
-    EMU_SHA256="7ba2ccf3fe9f911998b002d78de90edb1841d8229858d0c64214de392228093f" ;;
-  linux/x86_64)
-    EMU_ZIP="CHGame_Emulator-ubuntu-24.04_x64.zip"
-    EMU_SHA256="ea927b135cbdc0ed8b674f495492f4ae711d09f9b3bb8e575d2a7b061d4d81ec" ;;
-  *) EMU_ZIP=""; EMU_SHA256="" ;;
-esac
-EMU_URL="$EMU_RELEASE/$EMU_ZIP"
-# One folder per platform, so builds for different hosts don't mix.
-EMU_DIR="$ROOT/tools/emulator/$HOST_OS-$HOST_ARCH"
-
-# Web (WebAssembly) build of the same emulator, for scripts/web.sh and GitHub Pages.
+# Web (WebAssembly) build of CHGame Emulator, for scripts/web.sh and GitHub Pages.
 WEB_EMU_DIR="$ROOT/tools/emulator-web"
 WEB_EMU_ZIP="CHGame_Emulator-web.zip"
 WEB_EMU_SHA256="e5069480c0e9939767156e770cecfff6adfbbcfda306d5fc9156cf67a9d05b69"
 WEB_EMU_URL="$EMU_RELEASE/$WEB_EMU_ZIP"
 SITE_DIR="$ROOT/_site"
-
-# native_path <path>: the path in the form native programs expect (C:\... on Windows).
-native_path() {
-  if [ "$HOST_OS" = windows ]; then cygpath -w "$1"; else printf '%s\n' "$1"; fi
-}
 
 # sha256_check <sha256> <file>: verify a download.
 sha256_check() {
@@ -111,14 +86,5 @@ fqbn_for() {
     rev1|rev1.5) echo "CHGame:ch32v:rev1" ;;
     rev0)        echo "CHGame:ch32v:rev0" ;;
     *) echo "error: unknown board '$1' (use rev1 or rev0)" >&2; return 1 ;;
-  esac
-}
-
-# find_emulator: the desktop emulator's executable for this host, if installed.
-find_emulator() {
-  case "$HOST_OS" in
-    windows) find "$EMU_DIR" -iname 'CHGame_Emulator.exe' -print -quit 2>/dev/null ;;
-    macos)   find "$EMU_DIR" -path '*CHGame_Emulator.app/Contents/MacOS/CHGame_Emulator' -type f -print -quit 2>/dev/null ;;
-    *)       find "$EMU_DIR" -name 'CHGame_Emulator' -type f -perm -u+x -print -quit 2>/dev/null ;;
   esac
 }

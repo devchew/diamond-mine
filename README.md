@@ -19,20 +19,24 @@ It starts from the official `Hello` example.
 bash scripts/setup.sh
 ```
 
-This adds the CHGame board URL, installs the `CHGame:ch32v` core (RISC-V toolchain + CHGame libraries),
-and downloads [CHGame Emulator](https://github.com/joyrider3774/chgame_emulator) v1.3 for your OS
-(Windows, macOS arm64/Intel, Linux x64) into `tools/emulator/<os>-<arch>/`.
+This adds the CHGame board URL, installs the `CHGame:ch32v` core (RISC-V toolchain + CHGame libraries)
+and generates the IntelliSense config (see below).
 
-## Build and run
+## Build
 
 ```bash
 bash scripts/build.sh          # compile for Rev1 -> build/DiamondMine.ino.bin (.hex/.elf/.chg)
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
-bash scripts/run.sh            # build, then open in the emulator
-bash scripts/run.sh --no-build # open the last build
 ```
 
-VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds. Use *Terminal > Run Task > CHGame: Run in emulator* to preview.
+VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds.
+
+## Emulator (VS Code)
+
+The game runs in the [CHGame Emulator](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator)
+extension for VS Code (`devchew.chgame-emulator`, recommended by the workspace in `.vscode/extensions.json`).
+It is configured in `chgame.ini`: it runs `build/DiamondMine.ino.chg` on the Rev1 board and reloads it after
+every build, so just press **Ctrl+Shift+B** / **Cmd+Shift+B** and watch it restart.
 
 ## IntelliSense (VS Code)
 
@@ -42,7 +46,7 @@ compiler, so completion and go-to-definition work in `DiamondMine.ino`. The file
 is not committed. Re-run it after updating the core, adding a library or switching boards:
 
 ```bash
-bash scripts/intellisense.sh       # or rev0; VS Code: Run Task > CHGame: Update IntelliSense
+bash scripts/intellisense.sh       # or rev0
 ```
 
 ## Web version (GitHub Pages)
@@ -61,7 +65,7 @@ bash scripts/web.sh --no-build # assemble _site/ from the last build
 To flash a real device, open `DiamondMine/DiamondMine.ino` in Arduino IDE, pick *CHGame Boards > CHGame Rev1*
 and press Upload.
 
-## Emulator controls
+## Emulator controls (web version)
 
 | Console | Keyboard |
 |---|---|

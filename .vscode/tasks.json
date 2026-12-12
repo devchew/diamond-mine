@@ -4,7 +4,9 @@
     "options": {
       "shell": {
         "executable": "C:/Program Files/Git/bin/bash.exe",
-        "args": ["-c"]
+        "args": [
+          "-c"
+        ]
       }
     }
   },
@@ -16,23 +18,13 @@
       "problemMatcher": []
     },
     {
-      "label": "CHGame: Update IntelliSense",
-      "type": "shell",
-      "command": "bash scripts/intellisense.sh rev1",
-      "problemMatcher": []
-    },
-    {
       "label": "CHGame: Build",
       "type": "shell",
       "command": "bash scripts/build.sh rev1",
-      "group": { "kind": "build" },
-      "problemMatcher": "$gcc"
-    },
-    {
-      "label": "CHGame: Run in emulator",
-      "type": "shell",
-      "command": "bash scripts/run.sh rev1",
-      "group": { "kind": "build", "isDefault": true },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
       "problemMatcher": "$gcc"
     },
     {
