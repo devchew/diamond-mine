@@ -16,6 +16,7 @@ struct Entity {
     uint8_t direction = 0;            // 0: up, 1: right, 2: down, 3: left
     const uint8_t *sprite = nullptr;  // Pointer to the sprite data for this entity
     const char *actionName = nullptr; // Name of the action, if any
+    uint8_t inputItem
 };
 
 struct EntityBehavior {
