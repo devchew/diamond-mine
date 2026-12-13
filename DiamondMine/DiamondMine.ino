@@ -1,6 +1,6 @@
 #include <CHGame.h>
 #include "config.h"
-#include "Entity.h"
+#include "src/entities/Entity.h"
 
 void highlightCell(int x, int y) {
     gfx_rect(x * GRID_SIZE, y * GRID_SIZE, GRID_SIZE, GRID_SIZE, WHITE);
