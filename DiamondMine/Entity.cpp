@@ -20,6 +20,36 @@ uint8_t getFirstFreeEntityIndex() {
     return MAX_ENTITIES; // No free entity
 }
 
+void updateEntitySprite(Entity &entity) {
+    switch (entity.type) {
+    case ENTITY_CONVEYOR:
+        switch (entity.direction) {
+        case 0: // Up
+            entity.sprite = SPR_CONVEYOR_U;
+            break;
+        case 1: // Right
+            entity.sprite = SPR_CONVEYOR_R;
+            break;
+        case 2: // Down
+            entity.sprite = SPR_CONVEYOR_D;
+            break;
+        case 3: // Left
+            entity.sprite = SPR_CONVEYOR_L;
+            break;
+        default:
+            entity.sprite = SPR_CONVEYOR_R; // Default sprite if direction is invalid
+            break;
+        }
+        break;
+    case ENTITY_DRILL:
+        entity.sprite = SPR_DRILL;
+        break;
+    default:
+        entity.sprite = nullptr;
+        break;
+    }
+}
+uint8_t lastPlacedEntityIndex = 0; // Keep track of the last placed entity index
 void placeEntity(int x, int y, uint8_t entityType) {
     if (entityType == ENTITY_NONE) {
         return; // Do not place an empty entity
@@ -33,20 +63,12 @@ void placeEntity(int x, int y, uint8_t entityType) {
         entities[firstFreeEntityIndex].type = entityType;
         entities[firstFreeEntityIndex].x = x;
         entities[firstFreeEntityIndex].y = y;
+        entities[firstFreeEntityIndex].direction = lastPlacedEntityIndex ? entities[lastPlacedEntityIndex].direction : 1; // Use the direction of the last placed entity or default to 1 (right)
 
-        switch (entityType) {
-        case ENTITY_CONVEYOR:
-            entities[firstFreeEntityIndex].sprite = SPR_CONVEYOR;
-            break;
-        case ENTITY_DRILL:
-            entities[firstFreeEntityIndex].sprite = SPR_DRILL;
-            break;
-        default:
-            entities[firstFreeEntityIndex].sprite = nullptr;
-            break;
-        }
+        updateEntitySprite(entities[firstFreeEntityIndex]);
 
         entitiesMap[x][y] = firstFreeEntityIndex;
+        lastPlacedEntityIndex = firstFreeEntityIndex;
     }
 }
 
@@ -56,15 +78,18 @@ void removeEntity(int x, int y) {
     }
 }
 
+void rotateEntity(uint8_t entityIndex) {
+    if (entityIndex < MAX_ENTITIES) {
+        entities[entityIndex].direction = (entities[entityIndex].direction + 1) % 4; // Rotate clockwise
+        updateEntitySprite(entities[entityIndex]);
+    }
+}
+
 Entity *getEntityAt(int x, int y) {
     if (x >= 0 && x < GRID_SIZE && y >= 0 && y < MAP_MAX_HEIGHT) {
         uint8_t entityType = entitiesMap[x][y];
         if (entityType != ENTITY_NONE) {
-            for (int i = 0; i < MAX_ENTITIES; i++) {
-                if (entities[i].type == entityType && entities[i].x == x && entities[i].y == y) {
-                    return &entities[i];
-                }
-            }
+            return &entities[entityType];
         }
     }
     return nullptr;

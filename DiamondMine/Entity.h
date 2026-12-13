@@ -22,5 +22,6 @@ extern uint8_t entitiesMap[GRID_SIZE][MAP_MAX_HEIGHT];
 void initEntities();
 void placeEntity(int x, int y, uint8_t entityType);
 void removeEntity(int x, int y);
+void rotateEntity(uint8_t entityIndex);
 Entity *getEntityAt(int x, int y);
 void drawEntities();

@@ -72,7 +72,11 @@ void nextEntity() {
 
 void updateSelectedEntity() {
     if (chgame.justPressed(A_BUTTON)) {
-        placeEntity(cursorX, cursorY, selectedEntity);
+        if (!getEntityAt(cursorX, cursorY)) {
+            placeEntity(cursorX, cursorY, selectedEntity); // 0 as a placeholder for direction
+        } else {
+            rotateEntity(entitiesMap[cursorX][cursorY]);
+        }
     }
     if (chgame.justPressed(B_BUTTON)) {
         removeEntity(cursorX, cursorY);
@@ -92,7 +96,7 @@ void drawMap() {
 }
 
 void drawBar() {
-    gfx_rect(0, 128 - 16, 128, 16, WHITE); // Draw a white bar at the bottom
+    gfx_fillRect(0, 128 - 16, 128, 16, INK); // Draw a white bar at the bottom
     // name of selected cell
     char buffer[20];
     switch (base_map[cursorX][cursorY]) {
@@ -109,7 +113,7 @@ void drawBar() {
         sprintf(buffer, "Unknown");
         break;
     }
-    gfx_text(10, 128 - 15, buffer, WHITE);
+    gfx_text(3, 128 - 15, buffer, WHITE);
 
     // Display selected entity
     switch (selectedEntity) {
@@ -136,6 +140,7 @@ void setup() {
     initMap();
     initEntities();
     chgame.setFrameRate(60);
+    selectedEntity = ENTITY_CONVEYOR; // Start with conveyor selected
 }
 
 void loop() {
