@@ -47,10 +47,12 @@ void placeEntity(int x, int y, uint8_t entityType) {
             // No free entity slot available
             return;
         }
+        uint8_t direction = lastPlacedEntityIndex != ENTITY_MAP_NONE ? entities[lastPlacedEntityIndex].direction : 1; // Use the direction of the last placed entity or default to 1 (right)
+        entities[firstFreeEntityIndex] = Entity{}; // drop items and IO left by the slot's previous entity
         entities[firstFreeEntityIndex].type = entityType;
         entities[firstFreeEntityIndex].x = x;
         entities[firstFreeEntityIndex].y = y;
-        entities[firstFreeEntityIndex].direction = lastPlacedEntityIndex != ENTITY_MAP_NONE ? entities[lastPlacedEntityIndex].direction : 1; // Use the direction of the last placed entity or default to 1 (right)
+        entities[firstFreeEntityIndex].direction = direction;
 
         const EntityBehavior *b = BEHAVIORS[entityType];
 
@@ -94,12 +96,46 @@ Entity *getEntityAt(int x, int y) {
     return nullptr;
 }
 
+bool entityPush(Entity &from, uint8_t dir, uint8_t itemType) {
+    dir &= 3;
+    if (itemType == ITEM_NONE || !(from.ioDirection & IO_OUT(dir))) {
+        return false;
+    }
+    Entity *to = getEntityAt(from.x + DIR_DX[dir], from.y + DIR_DY[dir]);
+    uint8_t fromSide = (dir + 2) % 4; // the side of `to` facing `from`
+    if (!to || !(to->ioDirection & IO_IN(fromSide))) {
+        return false;
+    }
+    const EntityBehavior *b = BEHAVIORS[to->type];
+    return b && b->accept && b->accept(*to, itemType, fromSide);
+}
+
+void updateEntities() {
+    for (int i = 0; i < MAX_ENTITIES; i++) {
+        if (entities[i].type != ENTITY_NONE) {
+            const EntityBehavior *b = BEHAVIORS[entities[i].type];
+            if (b && b->update) {
+                b->update(entities[i]);
+            }
+        }
+    }
+}
+
 void drawEntities() {
     for (int i = 0; i < MAX_ENTITIES; i++) {
         if (entities[i].type != ENTITY_NONE) {
             const EntityBehavior *b = BEHAVIORS[entities[i].type];
             if (b && b->draw) {
                 b->draw(entities[i]);
+            }
+        }
+    }
+    // Second pass, so an item crossing into the next cell is not painted over by its belt.
+    for (int i = 0; i < MAX_ENTITIES; i++) {
+        if (entities[i].type != ENTITY_NONE) {
+            const EntityBehavior *b = BEHAVIORS[entities[i].type];
+            if (b && b->drawOverlay) {
+                b->drawOverlay(entities[i]);
             }
         }
     }

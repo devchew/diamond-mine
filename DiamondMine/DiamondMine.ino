@@ -150,6 +150,7 @@ void loop() {
 
     updateCursor();
     updateSelectedEntity();
+    updateEntities();
     pal::tick();
 
     gfx_wait(); // the last frame has gone out: draw the next

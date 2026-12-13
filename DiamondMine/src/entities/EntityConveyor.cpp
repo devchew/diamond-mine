@@ -1,26 +1,16 @@
 #include "EntityConveyor.h"
 #include "../sprites/conveyor.h"
 
-static void updateIO(Entity &entity) {
-    switch (entity.direction) {
-    case 0: // Up
-        entity.ioDirection = ItemDirection::OUTPUT_UP | ItemDirection::INPUT_DOWN | ItemDirection::INPUT_LEFT | ItemDirection::INPUT_RIGHT;
-        break;
-    case 1: // Right
-        entity.ioDirection = ItemDirection::OUTPUT_RIGHT | ItemDirection::INPUT_LEFT | ItemDirection::INPUT_UP | ItemDirection::INPUT_DOWN;
-        break;
-    case 2: // Down
-        entity.ioDirection = ItemDirection::OUTPUT_DOWN | ItemDirection::INPUT_UP | ItemDirection::INPUT_LEFT | ItemDirection::INPUT_RIGHT;
-        break;
-    case 3: // Left
-        entity.ioDirection = ItemDirection::OUTPUT_LEFT | ItemDirection::INPUT_RIGHT | ItemDirection::INPUT_UP | ItemDirection::INPUT_DOWN;
-        break;
-    }
-}
+// Items on a belt: itemSlots[0] is the one in front, the next ones follow it.
+// progress is the position in the cell: 0 = entry edge, 255 = exit edge.
+#define CONVEYOR_SPEED 4 // progress per frame: 64 frames (~1 s at 60 FPS) a cell
+#define CONVEYOR_GAP 128 // min. progress between two items: 256 / 128 = 2 items a cell
 
-// Direction: 0 up, 1 right, 2 down, 3 left (see Entity::direction).
-static const int8_t DIR_DX[4] = {0, 1, 0, -1};
-static const int8_t DIR_DY[4] = {-1, 0, 1, 0};
+// Outputs where it points, takes input from the other three sides.
+static void updateIO(Entity &entity) {
+    uint8_t d = entity.direction & 3;
+    entity.ioDirection = IO_OUT(d) | (0xF0 & ~IO_IN(d));
+}
 
 // Sprite by [direction items come in][direction they go out]:
 // equal = straight belt, perpendicular = corner, opposite = unused.
@@ -32,9 +22,49 @@ static const uint8_t *const CONVEYOR_SPRITES[4][4] = {
 };
 
 static void entityConveyorUpdate(Entity &entity) {
-    // Conveyor logic: move items in the direction of the conveyor
-    // For simplicity, we won't implement item movement here.
-    // In a full implementation, you would check for items on the conveyor and move them accordingly.
+    ItemSlot *s = entity.itemSlots;
+    if (s[0].itemType == ITEM_NONE) {
+        return; // slots are kept packed: no front item, no items
+    }
+
+    // Front item: ride to the exit edge, then wait there until the neighbour takes it.
+    s[0].progress = s[0].progress > 255 - CONVEYOR_SPEED ? 255 : s[0].progress + CONVEYOR_SPEED;
+    if (s[0].progress == 255 && entityPush(entity, entity.direction, s[0].itemType)) {
+        for (uint8_t i = 0; i + 1 < MAX_ITEM_SLOTS; i++) {
+            s[i] = s[i + 1];
+        }
+        s[MAX_ITEM_SLOTS - 1] = ItemSlot{};
+        return;
+    }
+
+    // The others follow, at least CONVEYOR_GAP behind the one ahead, so a jam builds up by itself.
+    for (uint8_t i = 1; i < MAX_ITEM_SLOTS && s[i].itemType != ITEM_NONE; i++) {
+        uint8_t limit = s[i - 1].progress >= CONVEYOR_GAP ? s[i - 1].progress - CONVEYOR_GAP : 0;
+        uint8_t next = s[i].progress > 255 - CONVEYOR_SPEED ? 255 : s[i].progress + CONVEYOR_SPEED;
+        if (next > limit) {
+            next = limit;
+        }
+        if (next > s[i].progress) { // never backwards
+            s[i].progress = next;
+        }
+    }
+}
+
+// Room at the entry edge: a free slot and the last item far enough in.
+static bool entityConveyorAccept(Entity &entity, uint8_t itemType, uint8_t fromSide) {
+    ItemSlot *s = entity.itemSlots;
+    uint8_t i = 0;
+    while (i < MAX_ITEM_SLOTS && s[i].itemType != ITEM_NONE) {
+        i++;
+    }
+    if (i == MAX_ITEM_SLOTS || (i > 0 && s[i - 1].progress < CONVEYOR_GAP)) {
+        return false;
+    }
+    s[i].itemType = itemType;
+    s[i].quantity = 1;
+    s[i].progress = 0;
+    s[i].inDir = (fromSide + 2) % 4; // came in from the top = moving down
+    return true;
 }
 
 // True if the conveyor on side `side` of this one points into it.
@@ -63,6 +93,32 @@ static void entityConveyorDraw(Entity &entity) {
     entityDrawSprite(entity);
 }
 
+// Items move in two halves: from the edge they came in by to the centre, then from the centre
+// to the exit edge. In from the back: a line; in from a side: an L, like a corner,
+// whatever the belt's sprite shows.
+static void entityConveyorDrawItems(Entity &entity) {
+    uint8_t out = entity.direction & 3;
+    const int half = GRID_SIZE / 2;
+    int cx = entity.x * GRID_SIZE + half, cy = entity.y * GRID_SIZE + half;
+    for (uint8_t i = 0; i < MAX_ITEM_SLOTS; i++) {
+        const ItemSlot &slot = entity.itemSlots[i];
+        if (slot.itemType == ITEM_NONE) {
+            break;
+        }
+        int t = slot.progress * GRID_SIZE / 256; // 0..GRID_SIZE-1 px into the cell
+        uint8_t in = slot.inDir;
+        int px, py;
+        if (t < half) {
+            px = cx - DIR_DX[in] * (half - t);
+            py = cy - DIR_DY[in] * (half - t);
+        } else {
+            px = cx + DIR_DX[out] * (t - half);
+            py = cy + DIR_DY[out] * (t - half);
+        }
+        gfx_blit(SPR_ITEMS[slot.itemType], px - ITEM_W / 2, py - ITEM_H / 2, ITEM_W, ITEM_H, SPRITE_TRANSPARENT);
+    }
+}
+
 static void entityConveyorInit(Entity &entity) {
     entity.sprite = CONVEYOR_SPRITES[entity.direction & 3][entity.direction & 3];
     updateIO(entity);
@@ -78,5 +134,7 @@ const EntityBehavior entityConveyorBehavior = {
     .update = entityConveyorUpdate,
     .draw = entityConveyorDraw,
     .action = entityConveyorRotate, // Assign the rotation function
-    .onDestroy = nullptr            // No special cleanup needed
+    .onDestroy = nullptr,           // Items go with the belt
+    .accept = entityConveyorAccept,
+    .drawOverlay = entityConveyorDrawItems,
 };

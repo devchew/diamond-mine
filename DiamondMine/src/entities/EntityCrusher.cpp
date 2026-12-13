@@ -21,4 +21,6 @@ const EntityBehavior entityCrusherBehavior = {
     .draw = entityCrusherDraw,
     .action = nullptr, // Crusher has no action
     .onDestroy = nullptr,
+    .accept = nullptr, // takes nothing yet: ioDirection stays NONE
+    .drawOverlay = nullptr,
 };

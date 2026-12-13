@@ -19,6 +19,7 @@ struct ItemSlot {
     uint8_t itemType = ITEM_NONE; // 0 = empty
     uint8_t quantity = 0;         // 0 = empty
     uint8_t progress = 0;         // 0-255, for processing items (e.g., crushing)
+    uint8_t inDir = 0;            // direction it was moving when it came in (0 up .. 3 left); belts draw its path from it
 };
 
 // each direction is a bitmask, so we can combine them to represent multiple directions
@@ -34,6 +35,14 @@ constexpr uint8_t OUTPUT_RIGHT = 2; // b00000010
 constexpr uint8_t OUTPUT_DOWN = 4;  // b00000100
 constexpr uint8_t OUTPUT_LEFT = 8;  // b00001000
 } // namespace ItemDirection
+
+// Bit for input / output on side `dir` (0 up, 1 right, 2 down, 3 left).
+#define IO_IN(dir) ((uint8_t)(ItemDirection::INPUT_UP << (dir)))
+#define IO_OUT(dir) ((uint8_t)(ItemDirection::OUTPUT_UP << (dir)))
+
+// Step to the neighbour on side `dir`.
+static const int8_t DIR_DX[4] = {0, 1, 0, -1};
+static const int8_t DIR_DY[4] = {-1, 0, 1, 0};
 
 struct Entity {
     uint8_t type = ENTITY_NONE;
@@ -52,6 +61,10 @@ struct EntityBehavior {
     void (*draw)(Entity &e);
     void (*action)(Entity &e);    // nullptr = no action
     void (*onDestroy)(Entity &e); // nullptr = no action
+    // Takes `itemType` coming in from side `fromSide` into its own slots; false = no room.
+    // entityPush has already checked the IO masks. nullptr = accepts nothing.
+    bool (*accept)(Entity &e, uint8_t itemType, uint8_t fromSide);
+    void (*drawOverlay)(Entity &e); // drawn after every entity, e.g. items on belts
 };
 
 // Shared draw: blits entity.sprite at the entity's cell. Use as EntityBehavior::draw.
@@ -67,4 +80,9 @@ void placeEntity(int x, int y, uint8_t entityType);
 void removeEntity(int x, int y);
 void actionEntity(uint8_t entityIndex);
 Entity *getEntityAt(int x, int y);
+void updateEntities();
 void drawEntities();
+
+// Hands `itemType` to the neighbour on side `dir`, if `from` outputs there, the neighbour
+// takes input from that side and has room. The only way items move between entities.
+bool entityPush(Entity &from, uint8_t dir, uint8_t itemType);
