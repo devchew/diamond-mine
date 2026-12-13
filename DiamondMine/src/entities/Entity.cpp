@@ -1,13 +1,19 @@
 #include "Entity.h"
 #include "EntityConveyor.h"
+#include "EntityCrusher.h"
+#include "EntityDrill.h"
 
 // Behaviour per entity type, indexed by ENTITY_*. nullptr = no behaviour yet.
 static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
     nullptr,                 // ENTITY_NONE
     &entityConveyorBehavior, // ENTITY_CONVEYOR
-    nullptr,                 // ENTITY_DRILL
-    nullptr,                 // ENTITY_CRUSHER
+    &entityDrillBehavior,    // ENTITY_DRILL
+    &entityCrusherBehavior,  // ENTITY_CRUSHER
 };
+
+void entityDrawSprite(Entity &entity) {
+    gfx_blit(entity.sprite, entity.x * GRID_SIZE, entity.y * GRID_SIZE, GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
+}
 
 Entity entities[MAX_ENTITIES];
 uint8_t entitiesMap[GRID_SIZE][MAP_MAX_HEIGHT];

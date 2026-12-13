@@ -6,11 +6,6 @@ static void entityConveyorUpdate(Entity &entity) {
     // In a full implementation, you would check for items on the conveyor and move them accordingly.
 }
 
-static void entityConveyorDraw(Entity &entity) {
-    // Draw the conveyor sprite based on its direction
-    gfx_blit(entity.sprite, entity.x * GRID_SIZE, entity.y * GRID_SIZE, GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
-}
-
 static void entityConveyorUpdateSprite(Entity &entity) {
     switch (entity.direction) {
     case 0: // Up
@@ -39,7 +34,7 @@ static void entityConveyorRotate(Entity &entity) {
 const EntityBehavior entityConveyorBehavior = {
     .init = entityConveyorUpdateSprite,
     .update = entityConveyorUpdate,
-    .draw = entityConveyorDraw,
+    .draw = entityDrawSprite,
     .action = entityConveyorRotate, // Assign the rotation function
     .onDestroy = nullptr            // No special cleanup needed
 };

@@ -26,6 +26,9 @@ struct EntityBehavior {
     void (*onDestroy)(Entity &e); // nullptr = no action
 };
 
+// Shared draw: blits entity.sprite at the entity's cell. Use as EntityBehavior::draw.
+void entityDrawSprite(Entity &entity);
+
 extern Entity entities[MAX_ENTITIES];
 
 #define ENTITY_MAP_NONE 0xFF // No entity at this position
