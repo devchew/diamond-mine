@@ -1,6 +1,6 @@
 #pragma once
 #include <stdint.h>
-#include "config.h"
+#include "../../config.h"
 
 #define MAX_ENTITIES 64
 
