@@ -72,10 +72,10 @@ void nextEntity() {
 
 void updateSelectedEntity() {
     if (chgame.justPressed(A_BUTTON)) {
-        if (!getEntityAt(cursorX, cursorY)) {
-            placeEntity(cursorX, cursorY, selectedEntity); // 0 as a placeholder for direction
+        if (getEntityAt(cursorX, cursorY) && getEntityAt(cursorX, cursorY)->type == selectedEntity) {
+            actionEntity(entitiesMap[cursorX][cursorY]);
         } else {
-            rotateEntity(entitiesMap[cursorX][cursorY]);
+            placeEntity(cursorX, cursorY, selectedEntity); // 0 as a placeholder for direction
         }
     }
     if (chgame.justPressed(B_BUTTON)) {
