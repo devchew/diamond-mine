@@ -31,7 +31,7 @@ bash scripts/build.sh rev0     # compile for the legacy Rev0 board
 ```
 
 VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds. Each build first regenerates
-`DiamondMine/sprites.h` from the PNGs in `sprites/` (see [Sprites](#sprites)).
+the headers in `DiamondMine/src/sprites/` from the PNGs in `sprites/` (see [Sprites](#sprites)).
 
 ## VS Code extensions
 
@@ -47,8 +47,14 @@ Tasks (*Terminal > Run Task*): *CHGame: Setup*, *CHGame: Build*, *CHGame: Conver
 
 ## Sprites
 
-Sprites are PNG files in `sprites/`. `scripts/png2h.py` converts them all into one header,
-`DiamondMine/sprites.h`. The header is generated: don't edit it. Edit the PNGs instead.
+Sprites are PNG files in `sprites/`. `scripts/png2h.py` converts them into headers in
+`DiamondMine/src/sprites/`. The headers are generated: don't edit them. Edit the PNGs instead.
+
+- PNGs directly in `sprites/` go into `sprites.h`, together with the palette.
+- Each folder in `sprites/` gets its own header: `sprites/conveyor/*.png` becomes `conveyor.h`.
+  Include only the headers you need. A folder header includes `sprites.h` itself.
+- C names come from the file name alone, so they must be unique across all folders.
+- Delete a folder and the next run deletes its header.
 
 ### Palette
 
@@ -81,22 +87,26 @@ Then re-run the converter.
 - Add `.r4` before `.png` to get the four turns of a square sprite.
   For example, `conveyor.r4.png` becomes `SPR_CONVEYOR[4]`: as drawn, then 90, 180 and 270 degrees clockwise.
   Draw only one direction.
+- Add `.fN` before `.png` for an animation of N frames, drawn side by side in one strip.
+  For example, `conveyor_r.f8.png` (128x16) becomes `SPR_CONVEYOR_R[8]`, 16x16 frames, and `SPR_CONVEYOR_R_FRAMES` is 8.
+  Pick the frame yourself, for example from `chgame.frameCount`.
 
 ### Converting
 
 ```bash
-python3 scripts/png2h.py           # sprites/*.png -> DiamondMine/sprites.h
+python3 scripts/png2h.py           # sprites/**/*.png -> DiamondMine/src/sprites/*.h
 ```
 
 Builds run it too (`scripts/build.sh`, when `python3` is installed). In VS Code, you can also run
 *Terminal > Run Task > CHGame: Convert sprites*. The script needs only Python 3, with no packages.
-It rewrites the header only when something changed.
+It rewrites a header only when something changed.
 
-The header holds the bitmaps for `gfx_blit()` (4 bpp, 128 bytes for a 16x16 tile) and the palette,
-`SPRITE_PALETTE`. The header does not apply the palette: the sketch does that in `setup()`.
+The headers hold the bitmaps for `gfx_blit()` (4 bpp, 128 bytes for a 16x16 tile); `sprites.h` also holds
+the palette, `SPRITE_PALETTE`. It does not apply the palette: the sketch does that in `setup()`.
 
 ```cpp
-#include <sprites.h>
+#include "src/sprites/sprites.h"     // from the sketch folder
+#include "src/sprites/conveyor.h"    // sprites/conveyor/*.png
 
 pal::init(SPRITE_PALETTE);                                                    // setup()
 gfx_blit(SPR_STONE, x, y, SPR_STONE_W, SPR_STONE_H, -1);                      // opaque tile

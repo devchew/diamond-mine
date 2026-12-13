@@ -3,3 +3,4 @@ tools/
 *.sav
 _site/
 .vscode/c_cpp_properties.json
+Assets/

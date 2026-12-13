@@ -1,7 +1,7 @@
 #pragma once
 
 #include <CHGame.h>
-#include <sprites.h>
+#include "src/sprites/sprites.h"
 
 // Sprites by type: SPR_TILES[MAP_*], SPR_MACHINES[ENTITY_* - 1].
 static const uint8_t *const SPR_TILES[] = {SPR_EMPTY, SPR_STONE, SPR_IRON};

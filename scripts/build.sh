@@ -8,7 +8,7 @@ require_rosetta
 BOARD="${1:-rev1}"
 FQBN="$(fqbn_for "$BOARD")"
 
-# Regenerate DiamondMine/sprites.h from sprites/*.png (skipped without Python 3).
+# Regenerate DiamondMine/src/sprites/*.h from sprites/**/*.png (skipped without Python 3).
 if command -v python3 >/dev/null 2>&1 && python3 -c '' >/dev/null 2>&1; then
   python3 "$ROOT/scripts/png2h.py"
 else
