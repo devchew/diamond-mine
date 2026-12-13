@@ -1,6 +1,23 @@
 #include "EntityConveyor.h"
 #include "../sprites/conveyor.h"
 
+static void updateIO(Entity &entity) {
+    switch (entity.direction) {
+    case 0: // Up
+        entity.ioDirection = ItemDirection::OUTPUT_UP | ItemDirection::INPUT_DOWN | ItemDirection::INPUT_LEFT | ItemDirection::INPUT_RIGHT;
+        break;
+    case 1: // Right
+        entity.ioDirection = ItemDirection::OUTPUT_RIGHT | ItemDirection::INPUT_LEFT | ItemDirection::INPUT_UP | ItemDirection::INPUT_DOWN;
+        break;
+    case 2: // Down
+        entity.ioDirection = ItemDirection::OUTPUT_DOWN | ItemDirection::INPUT_UP | ItemDirection::INPUT_LEFT | ItemDirection::INPUT_RIGHT;
+        break;
+    case 3: // Left
+        entity.ioDirection = ItemDirection::OUTPUT_LEFT | ItemDirection::INPUT_RIGHT | ItemDirection::INPUT_UP | ItemDirection::INPUT_DOWN;
+        break;
+    }
+}
+
 // Direction: 0 up, 1 right, 2 down, 3 left (see Entity::direction).
 static const int8_t DIR_DX[4] = {0, 1, 0, -1};
 static const int8_t DIR_DY[4] = {-1, 0, 1, 0};
@@ -48,10 +65,12 @@ static void entityConveyorDraw(Entity &entity) {
 
 static void entityConveyorInit(Entity &entity) {
     entity.sprite = CONVEYOR_SPRITES[entity.direction & 3][entity.direction & 3];
+    updateIO(entity);
 }
 
 static void entityConveyorRotate(Entity &entity) {
     entity.direction = (entity.direction + 1) % 4; // Rotate clockwise
+    updateIO(entity);
 }
 
 const EntityBehavior entityConveyorBehavior = {
