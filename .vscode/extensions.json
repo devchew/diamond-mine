@@ -2,6 +2,7 @@
   "recommendations": [
     "devchew.chgame-emulator",
     "ms-vscode.cpptools",
-    "RokRage.rok-sprite-lite"
+    "RokRage.rok-sprite-lite",
+    "EditorConfig.EditorConfig"
   ]
 }
