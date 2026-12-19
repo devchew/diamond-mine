@@ -1,11 +1,21 @@
 #include "EntityDrill.h"
+#include "../sprites/drill.h"
 
 // itemSlots[0] is the output buffer: one item. While it is empty, its progress counts frames to the next item.
 #define DRILL_TIME 120 // frames per item, 2 s at 60 FPS
 
+// Outputs where it points, takes input from the other three sides.
+static const uint8_t *const DRILL_SPRITES[4] = {
+    SPR_DRILL_U,
+    SPR_DRILL_R,
+    SPR_DRILL_D,
+    SPR_DRILL_L,
+};
+
+// drill only outputs in the direction it is facing, so it accepts nothing.
 static void entityDrillInit(Entity &entity) {
-    entity.sprite = SPR_DRILL;
-    entity.ioDirection = IO_OUT(0) | IO_OUT(1) | IO_OUT(2) | IO_OUT(3); // outputs everywhere, takes nothing
+    entity.sprite = DRILL_SPRITES[entity.direction];
+    entity.ioDirection = IO_OUT(entity.direction);
 }
 
 static void entityDrillUpdate(Entity &entity) {
@@ -19,20 +29,24 @@ static void entityDrillUpdate(Entity &entity) {
         }
         return;
     }
-    // Full: offer it to every side, starting from the drill's direction.
-    for (uint8_t i = 0; i < 4; i++) {
-        if (entityPush(entity, (entity.direction + i) & 3, out.itemType)) {
-            out = ItemSlot{};
-            return;
-        }
+    // Try to push the output item into the entity in front of the drill. If successful, clear the output slot.
+    if (entityPush(entity, entity.direction, out.itemType)) {
+        out = ItemSlot{};
+        return;
     }
+}
+
+static void entityDrillAction(Entity &entity) {
+    entity.direction = (entity.direction + 1) & 3; // rotate clockwise
+    entity.sprite = DRILL_SPRITES[entity.direction];
+    entity.ioDirection = IO_OUT(entity.direction);
 }
 
 const EntityBehavior entityDrillBehavior = {
     .init = entityDrillInit,
     .update = entityDrillUpdate,
     .draw = entityDrawSprite,
-    .action = nullptr, // Drill has no action
+    .action = entityDrillAction,
     .onDestroy = nullptr,
     .accept = nullptr,
     .drawOverlay = nullptr,

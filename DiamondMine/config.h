@@ -3,6 +3,7 @@
 #include <CHGame.h>
 #include "src/sprites/sprites.h"
 #include "src/sprites/items.h"
+#include "src/sprites/map.h"
 
 // Sprites by type: SPR_TILES[MAP_*], SPR_ITEMS[ITEM_*].
 static const uint8_t *const SPR_TILES[] = {SPR_EMPTY, SPR_STONE, SPR_IRON};
