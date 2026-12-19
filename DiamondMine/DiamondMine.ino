@@ -1,6 +1,7 @@
 #include <CHGame.h>
 #include "config.h"
 #include "src/entities/Entity.h"
+#include "src/map/Map.h"
 
 void highlightCell(int x, int y) {
     gfx_rect(x * GRID_SIZE, y * GRID_SIZE, GRID_SIZE, GRID_SIZE, WHITE);
@@ -8,56 +9,25 @@ void highlightCell(int x, int y) {
 
 uint8_t cursorX = 0;
 uint8_t cursorY = 0;
+uint8_t currentMapHeight = 7; // Current height of the map in cells
 
 void updateCursor() {
     // Update cursor position based on button input
     if (chgame.justPressed(UP_BUTTON)) {
         // Move cursor up
-        cursorY = (cursorY > 0) ? cursorY - 1 : GRID_SIZE - 1;
+        cursorY = (cursorY > 0) ? cursorY - 1 : currentMapHeight - 1;
     }
     if (chgame.justPressed(DOWN_BUTTON)) {
         // Move cursor down
-        cursorY = (cursorY < GRID_SIZE - 1) ? cursorY + 1 : 0;
+        cursorY = (cursorY < currentMapHeight - 1) ? cursorY + 1 : 0;
     }
     if (chgame.justPressed(LEFT_BUTTON)) {
         // Move cursor left
-        cursorX = (cursorX > 0) ? cursorX - 1 : GRID_SIZE - 1;
+        cursorX = (cursorX > 0) ? cursorX - 1 : MAP_TILES_WIDTH - 1;
     }
     if (chgame.justPressed(RIGHT_BUTTON)) {
         // Move cursor right
-        cursorX = (cursorX < GRID_SIZE - 1) ? cursorX + 1 : 0;
-    }
-}
-
-#define MAP_EMPTY 0
-#define MAP_STONE 1
-#define MAP_IRON 2
-
-uint8_t base_map[GRID_SIZE][MAP_MAX_HEIGHT];
-
-void initMap() {
-    for (int i = 0; i < GRID_SIZE; i++) {
-        for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
-            base_map[i][j] = MAP_EMPTY;
-        }
-    }
-    // Place some stones and iron randomly
-    base_map[3][3] = MAP_STONE;
-    base_map[5][5] = MAP_IRON;
-    base_map[7][2] = MAP_STONE;
-    base_map[10][10] = MAP_IRON;
-}
-
-uint8_t mapTileColor(uint8_t tileType) {
-    switch (tileType) {
-    case MAP_EMPTY:
-        return FELT; // Color for empty space
-    case MAP_STONE:
-        return NAVY; // Color for stone
-    case MAP_IRON:
-        return SILVER; // Color for iron
-    default:
-        return FELT; // Default color
+        cursorX = (cursorX < MAP_TILES_WIDTH - 1) ? cursorX + 1 : 0;
     }
 }
 
@@ -86,33 +56,11 @@ void updateSelectedEntity() {
     }
 }
 
-void drawMap() {
-    for (int i = 0; i < GRID_SIZE; i++) {
-        for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
-
-            gfx_blit(SPR_TILES[base_map[i][j]], i * GRID_SIZE, j * GRID_SIZE, GRID_SIZE, GRID_SIZE, -1);
-        }
-    }
-}
-
 void drawBar() {
     gfx_fillRect(0, 128 - 16, 128, 16, INK); // Draw a white bar at the bottom
     // name of selected cell
     char buffer[20];
-    switch (base_map[cursorX][cursorY]) {
-    case MAP_EMPTY:
-        sprintf(buffer, "Empty");
-        break;
-    case MAP_STONE:
-        sprintf(buffer, "Stone");
-        break;
-    case MAP_IRON:
-        sprintf(buffer, "Iron");
-        break;
-    default:
-        sprintf(buffer, "Unknown");
-        break;
-    }
+    sprintf(buffer, "%s", mapTileName(getTileAt(cursorX, cursorY)));
     gfx_text(3, 128 - 15, buffer, WHITE);
 
     // Display selected entity
