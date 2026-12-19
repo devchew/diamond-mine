@@ -43,7 +43,7 @@ The workspace recommends these in `.vscode/extensions.json`, so VS Code offers t
 | [C/C++](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools) (`ms-vscode.cpptools`) | IntelliSense for the sketch and the CHGame libraries ([below](#intellisense-vs-code)) |
 | [Rok Sprite Lite](https://marketplace.visualstudio.com/items?itemName=RokRage.rok-sprite-lite) (`RokRage.rok-sprite-lite`) | pixel-art editor for the PNGs in `sprites/` ([below](#sprites)) |
 
-Tasks (*Terminal > Run Task*): *CHGame: Setup*, *CHGame: Build*, *CHGame: Convert sprites*, *CHGame: Web preview*.
+Tasks (*Terminal > Run Task*): *CHGame: Setup*, *CHGame: Build*, *CHGame: Convert sprites*, *CHGame: UI Designer*, *CHGame: Web preview*.
 
 ## Sprites
 
@@ -113,6 +113,40 @@ gfx_blit(SPR_STONE, x, y, SPR_STONE_W, SPR_STONE_H, -1);                      //
 gfx_blit(SPR_DRILL, x, y, SPR_DRILL_W, SPR_DRILL_H, SPRITE_TRANSPARENT);      // with see-through pixels
 gfx_blit(SPR_CONVEYOR[dir], x, y, SPR_CONVEYOR_W, SPR_CONVEYOR_H, -1);        // a .r4 sprite, dir 0..3
 ```
+
+## UI Designer
+
+A small web editor for screens, menus and overlays. You place sprites, text and shapes (pixels, lines, rectangles,
+rounded rectangles, circles, ellipses, dithered areas) on the 128x128 screen, and it writes the drawing function:
+plain `gfx_*` calls.
+
+```bash
+python3 ui-designer/server.py      # opens http://127.0.0.1:8001/ (--port N, --no-browser)
+```
+
+Or *Terminal > Run Task > CHGame: UI Designer*. It needs only Python 3 and a browser.
+
+- **Scenes** are saved as you edit, to `scenes/<name>.json`. Commit them to keep them.
+- **Selecting**: drag over empty space to select several elements, Shift+click to add or remove one, Ctrl+A for all.
+  Move, align, recolour, cut (Ctrl+X), copy (Ctrl+C) and paste (Ctrl+V) them together. Pasting into another scene
+  keeps the positions.
+- **Sprites** come from `sprites/` (the same PNGs and palette as `png2h.py`). After you edit a PNG, press *Reload sprites*.
+- **Fonts** are the GFXfont fonts of the installed CHGfx library, plus the built-in 5x7.
+  The preview draws pixels as CHGfx does, so the screen in the editor matches the device.
+- **Background**: load, paste (Ctrl+V) or drop an image, such as an emulator screenshot (F10), or pick another scene to draw
+  under this one. Use it to design a bar or a menu over the game screen. The background never goes into the code.
+- **Parameters**: set *from param* on a text to make it a `const char *` argument of the function (the text is only the
+  preview), or on an animated or `.r4` sprite to pick its frame with an `int` argument. *offset* adds `int ox, int oy`,
+  so you can draw the scene anywhere.
+- **Code** tab: copy the function, or export it to `DiamondMine/src/ui/scenes/<name>.h` and include that file:
+
+```cpp
+#include "src/ui/scenes/bottom_bar.h"   // from the sketch folder
+drawBar(tileName, entityName);          // in the draw part of loop()
+```
+
+The function expects the scene's default font to be set (`setup()` sets `CHGfx_Tiny3x5`). Text in another font
+switches the font and then switches back.
 
 ## Emulator (VS Code)
 

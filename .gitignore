@@ -5,3 +5,4 @@ _site/
 .vscode/c_cpp_properties.json
 Assets/
 .DS_Store
+__pycache__/
