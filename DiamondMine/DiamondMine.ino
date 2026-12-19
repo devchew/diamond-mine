@@ -1,68 +1,129 @@
-// Diamond Mine: starts as the CHGame Hello example (the smallest complete sketch).
-//
-// Steer the ball with the D-pad. A chirps and counts; the count is saved in
-// flash and is still there after a power cycle. B re-dyes the felt.
-//
-// It shows the frame loop every CHGame game uses: logic, then gfx_wait()
-// (the previous frame has finished going out to the panel), then drawing
-// into the framebuffer, then gfx_flushAsync() (the panel gets it by DMA
-// while the next frame's logic runs).
 #include <CHGame.h>
+#include "config.h"
+#include "src/entities/Entity.h"
+#include "src/map/Map.h"
 
-// A sound effect is a list of steps: start Hz, end Hz (0: hold), ms.
-AUDIO_STEPS(CHIRP) = { AUDIO_STEP(1500, 3000, 40), AUDIO_REST(20), AUDIO_STEP(3000, 0, 40) };
-const audio::Effect SOUNDS[] = { AUDIO_EFFECT(CHIRP, 1) };   // priority 1
+void highlightCell(int x, int y) {
+    // dashed rectangle around the cell at (x, y)
+    for (int i = 0; i < GRID_SIZE; i++) {
+        if (i % 4 < 2) {
+            gfx_pixel(x * GRID_SIZE + i, y * GRID_SIZE, WHITE);                 // top
+            gfx_pixel(x * GRID_SIZE + i, y * GRID_SIZE + GRID_SIZE - 1, WHITE); // bottom
+            gfx_pixel(x * GRID_SIZE, y * GRID_SIZE + i, WHITE);                 // left
+            gfx_pixel(x * GRID_SIZE + GRID_SIZE - 1, y * GRID_SIZE + i, WHITE); // right
+        }
+    }
+}
 
-// What is saved. Every sketch needs a magic of its own: the save pages are
-// shared by everything ever uploaded, and each sketch only reads its own.
-struct SaveData { uint16_t count; };
-const uint32_t MAGIC = save::magic("DMIN");
-SaveData data;
-bool dirty;
+uint8_t cursorX = 0;
+uint8_t cursorY = 0;
+uint8_t currentMapHeight = 7; // Current height of the map in cells
 
-int16_t x = 64, y = 72;
+void updateCursor() {
+    // Update cursor position based on button input
+    if (chgame.justPressed(UP_BUTTON)) {
+        // Move cursor up
+        cursorY = (cursorY > 0) ? cursorY - 1 : currentMapHeight - 1;
+    }
+    if (chgame.justPressed(DOWN_BUTTON)) {
+        // Move cursor down
+        cursorY = (cursorY < currentMapHeight - 1) ? cursorY + 1 : 0;
+    }
+    if (chgame.justPressed(LEFT_BUTTON)) {
+        // Move cursor left
+        cursorX = (cursorX > 0) ? cursorX - 1 : MAP_TILES_WIDTH - 1;
+    }
+    if (chgame.justPressed(RIGHT_BUTTON)) {
+        // Move cursor right
+        cursorX = (cursorX < MAP_TILES_WIDTH - 1) ? cursorX + 1 : 0;
+    }
+}
+
+uint8_t selectedEntity = ENTITY_NONE;
+
+void nextEntity() {
+    selectedEntity++;
+    if (selectedEntity > ENTITY_CRUSHER) {
+        selectedEntity = ENTITY_NONE;
+    }
+}
+
+void updateSelectedEntity() {
+    if (chgame.justPressed(A_BUTTON)) {
+        if (getEntityAt(cursorX, cursorY) && getEntityAt(cursorX, cursorY)->type == selectedEntity) {
+            actionEntity(entitiesMap[cursorX][cursorY]);
+        } else {
+            placeEntity(cursorX, cursorY, selectedEntity); // 0 as a placeholder for direction
+        }
+    }
+    if (chgame.justPressed(B_BUTTON)) {
+        removeEntity(cursorX, cursorY);
+    }
+    if (chgame.justPressed(SELECT_BUTTON)) {
+        nextEntity();
+    }
+}
+
+void drawBar() {
+    gfx_fillRect(0, 128 - 16, 128, 16, INK); // Draw a white bar at the bottom
+    // name of selected cell
+    char buffer[20];
+    sprintf(buffer, "%s", mapTileName(getTileAt(cursorX, cursorY)));
+    gfx_text(3, 128 - 15, buffer, WHITE);
+
+    // Display selected entity
+    switch (selectedEntity) {
+    case ENTITY_NONE:
+        sprintf(buffer, "No Entity");
+        break;
+    case ENTITY_CONVEYOR:
+        sprintf(buffer, "Conveyor");
+        break;
+    case ENTITY_DRILL:
+        sprintf(buffer, "Drill");
+        break;
+    case ENTITY_CRUSHER:
+        sprintf(buffer, "Crusher");
+        break;
+    }
+    gfx_text(64, 128 - 15, buffer, WHITE);
+}
+
+void testEntityMap() {
+    // Test placing entities on the map
+    placeEntity(1, 1, ENTITY_DRILL);
+    placeEntity(2, 1, ENTITY_CONVEYOR);
+    placeEntity(3, 1, ENTITY_CRUSHER);
+    placeEntity(4, 1, ENTITY_CONVEYOR);
+}
 
 void setup() {
-    chgame.boot();                       // buttons, and START held 3 s goes back to the menu
-    dbg::begin("DMIN 0.1");               // the debug protocol's hello (CHGAME_DEBUG builds)
-    gfx_begin(GFX_DIV2, GFX_12BPP);       // the panel: 128x128, 16 colours on screen
-    pal::init();                          // the house colours (INK, WHITE, FELT, GOLD ...)
-    audio::begin(SOUNDS, 1);
-    save::load(MAGIC, 1, data);           // leaves data as it was if nothing is saved
+    chgame.boot();                  // buttons; START held 3 s goes back to the menu
+    gfx_begin(GFX_DIV2, GFX_12BPP); // the panel: 128x128, 16 colours on screen
+    pal::init(SPRITE_PALETTE);      // our palette, sprites/diamond-mine.hex (0 black, 1 white)
+    initMap();
+    initEntities();
     chgame.setFrameRate(60);
+    selectedEntity = ENTITY_CONVEYOR; // Start with conveyor selected
+    testEntityMap();
 }
 
 void loop() {
-    dbg::poll();                          // the simulator and tools/device.py talk through this
-    if (!chgame.nextFrame()) return;
-
-    // Logic.
+    if (!chgame.nextFrame())
+        return; // 60 times a second
     chgame.pollButtons();
-    if (chgame.pressed(LEFT_BUTTON) && x > 8) x--;
-    if (chgame.pressed(RIGHT_BUTTON) && x < 119) x++;
-    if (chgame.pressed(UP_BUTTON) && y > 30) y--;
-    if (chgame.pressed(DOWN_BUTTON) && y < 119) y++;
-    if (chgame.justPressed(A_BUTTON)) {
-        audio::sfx(0);
-        data.count++;
-        dirty = true;
-    }
-    if (chgame.justPressed(B_BUTTON)) pal::setTheme((pal::theme() + 1) % pal::THEME_COUNT);
-    pal::tick();
-    audio::update();
 
-    // Drawing.
-    gfx_wait();
-    if (dirty) dirty = !save::store(MAGIC, 1, data);    // between gfx_wait() and the flush
+    updateCursor();
+    updateSelectedEntity();
+    updateEntities();
+    pal::tick();
+
+    gfx_wait(); // the last frame has gone out: draw the next
     pal::commit();
-    gfx_clear(FELT);
-    panel(4, 4, 120, 22, 4, FELT_DK, GOLD);
-    text35x2s(10, 9, "HELLO world", WHITE);
-    char buf[8];
-    fmtInt(buf, data.count);
-    text35(116 - text35Width(buf), 13, buf, GOLD);
-    gfx_fillCircle(x + 1, y + 2, 7, FELT_DK);           // a shadow
-    gfx_fillCircle(x, y, 7, FX_A);                       // FX_A cycles through a rainbow by itself
-    gfx_fillCircle(x - 2, y - 2, 2, WHITE);
-    gfx_flushAsync();
+    gfx_clear(INK);
+    drawMap();
+    drawEntities();
+    highlightCell(cursorX, cursorY);
+    drawBar();
+    gfx_flushAsync(); // sent by DMA while the next frame's logic runs
 }

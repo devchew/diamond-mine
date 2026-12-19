@@ -14,5 +14,16 @@
         "statusBar.debuggingForeground": "#FCFCFE",
         "statusBar.noFolderBackground": "#1E1E5C",
         "statusBar.noFolderForeground": "#FCFCFE"
+    },
+    "C_Cpp.formatting": "clangFormat",
+    "C_Cpp.clang_format_style": "file",
+    "C_Cpp.clang_format_fallbackStyle": "LLVM",
+    "[cpp]": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "ms-vscode.cpptools"
+    },
+    "[c]": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "ms-vscode.cpptools"
     }
 }

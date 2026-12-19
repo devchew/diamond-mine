@@ -4,7 +4,9 @@
     "options": {
       "shell": {
         "executable": "C:/Program Files/Git/bin/bash.exe",
-        "args": ["-c"]
+        "args": [
+          "-c"
+        ]
       }
     }
   },
@@ -16,24 +18,20 @@
       "problemMatcher": []
     },
     {
-      "label": "CHGame: Update IntelliSense",
-      "type": "shell",
-      "command": "bash scripts/intellisense.sh rev1",
-      "problemMatcher": []
-    },
-    {
       "label": "CHGame: Build",
       "type": "shell",
       "command": "bash scripts/build.sh rev1",
-      "group": { "kind": "build" },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
       "problemMatcher": "$gcc"
     },
     {
-      "label": "CHGame: Run in emulator",
+      "label": "CHGame: Convert sprites",
       "type": "shell",
-      "command": "bash scripts/run.sh rev1",
-      "group": { "kind": "build", "isDefault": true },
-      "problemMatcher": "$gcc"
+      "command": "python3 scripts/png2h.py",
+      "problemMatcher": []
     },
     {
       "label": "CHGame: Web preview",
