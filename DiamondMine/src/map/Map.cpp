@@ -9,6 +9,7 @@ static const uint8_t *const SPR_TILES[MAP_TILE_COUNT] = {
 };
 
 uint8_t base_map[GRID_SIZE][MAP_MAX_HEIGHT];
+uint8_t currentMapHeight = 7;
 
 void initMap() {
     for (int i = 0; i < GRID_SIZE; i++) {

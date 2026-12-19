@@ -8,6 +8,7 @@
 #define MAP_TILE_COUNT 3 // keep = last MAP_* + 1
 
 extern uint8_t base_map[GRID_SIZE][MAP_MAX_HEIGHT];
+extern uint8_t currentMapHeight; // Current height of the map in cells
 
 void initMap();
 void drawMap();
