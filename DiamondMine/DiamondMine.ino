@@ -4,7 +4,15 @@
 #include "src/map/Map.h"
 
 void highlightCell(int x, int y) {
-    gfx_rect(x * GRID_SIZE, y * GRID_SIZE, GRID_SIZE, GRID_SIZE, WHITE);
+    // dashed rectangle around the cell at (x, y)
+    for (int i = 0; i < GRID_SIZE; i++) {
+        if (i % 4 < 2) {
+            gfx_pixel(x * GRID_SIZE + i, y * GRID_SIZE, WHITE);                 // top
+            gfx_pixel(x * GRID_SIZE + i, y * GRID_SIZE + GRID_SIZE - 1, WHITE); // bottom
+            gfx_pixel(x * GRID_SIZE, y * GRID_SIZE + i, WHITE);                 // left
+            gfx_pixel(x * GRID_SIZE + GRID_SIZE - 1, y * GRID_SIZE + i, WHITE); // right
+        }
+    }
 }
 
 uint8_t cursorX = 0;
@@ -81,6 +89,14 @@ void drawBar() {
     gfx_text(64, 128 - 15, buffer, WHITE);
 }
 
+void testEntityMap() {
+    // Test placing entities on the map
+    placeEntity(1, 1, ENTITY_DRILL);
+    placeEntity(2, 1, ENTITY_CONVEYOR);
+    placeEntity(3, 1, ENTITY_CRUSHER);
+    placeEntity(4, 1, ENTITY_CONVEYOR);
+}
+
 void setup() {
     chgame.boot();                  // buttons; START held 3 s goes back to the menu
     gfx_begin(GFX_DIV2, GFX_12BPP); // the panel: 128x128, 16 colours on screen
@@ -89,6 +105,7 @@ void setup() {
     initEntities();
     chgame.setFrameRate(60);
     selectedEntity = ENTITY_CONVEYOR; // Start with conveyor selected
+    testEntityMap();
 }
 
 void loop() {

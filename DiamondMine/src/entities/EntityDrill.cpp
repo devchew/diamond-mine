@@ -38,8 +38,7 @@ static void entityDrillUpdate(Entity &entity) {
 
 static void entityDrillAction(Entity &entity) {
     entity.direction = (entity.direction + 1) & 3; // rotate clockwise
-    entity.sprite = DRILL_SPRITES[entity.direction];
-    entity.ioDirection = IO_OUT(entity.direction);
+    entityDrillInit(entity);                       // update sprite and IO direction
 }
 
 const EntityBehavior entityDrillBehavior = {
