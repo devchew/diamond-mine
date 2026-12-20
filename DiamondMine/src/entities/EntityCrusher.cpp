@@ -15,6 +15,7 @@ static const uint8_t *const CRUSHER_SPRITES[4] = {
 
 static void entityCrusherInit(Entity &entity) {
     entity.sprite = CRUSHER_SPRITES[entity.direction];
+    entity.actionName = "Rotate";
     entity.ioDirection = IO_OUT(entity.direction) | IO_IN((entity.direction + 2) & 3); // accepts from the opposite side
 }
 

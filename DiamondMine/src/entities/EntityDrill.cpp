@@ -15,6 +15,7 @@ static const uint8_t *const DRILL_SPRITES[4] = {
 // drill only outputs in the direction it is facing, so it accepts nothing.
 static void entityDrillInit(Entity &entity) {
     entity.sprite = DRILL_SPRITES[entity.direction];
+    entity.actionName = "Rotate";
     entity.ioDirection = IO_OUT(entity.direction);
 }
 

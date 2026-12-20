@@ -10,6 +10,8 @@
 #define ENTITY_CRUSHER 3
 #define ENTITY_TYPE_COUNT 4 // keep = last ENTITY_* + 1
 
+#define DEMOLISH_ENTITY 0xFF // Special value for removing an entity
+
 #define ITEM_NONE 0
 #define ITEM_STONE 1
 

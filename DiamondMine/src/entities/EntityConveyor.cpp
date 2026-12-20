@@ -121,6 +121,7 @@ static void entityConveyorDrawItems(Entity &entity) {
 
 static void entityConveyorInit(Entity &entity) {
     entity.sprite = CONVEYOR_SPRITES[entity.direction & 3][entity.direction & 3];
+    entity.actionName = "Rotate";
     updateIO(entity);
 }
 

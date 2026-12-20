@@ -8,7 +8,7 @@
 // Cursor position in cells and the entity A places.
 extern uint8_t cursorX;
 extern uint8_t cursorY;
-extern uint8_t selectedEntity;
+extern uint8_t selectedHotbarPosition;
 
 void initUi();
 void updateUi(); // reads buttons: cursor, placing / removing entities, entity choice
