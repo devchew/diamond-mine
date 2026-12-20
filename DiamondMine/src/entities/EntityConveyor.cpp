@@ -1,4 +1,5 @@
 #include "EntityConveyor.h"
+#include "../map/Map.h"
 #include "../sprites/conveyor.h"
 
 // Items on a belt: itemSlots[0] is the one in front, the next ones follow it.
@@ -99,7 +100,7 @@ static void entityConveyorDraw(Entity &entity) {
 static void entityConveyorDrawItems(Entity &entity) {
     uint8_t out = entity.direction & 3;
     const int half = GRID_SIZE / 2;
-    int cx = entity.x * GRID_SIZE + half, cy = entity.y * GRID_SIZE + half;
+    int cx = entity.x * GRID_SIZE + half, cy = mapScreenY(entity.y) + half;
     for (uint8_t i = 0; i < MAX_ITEM_SLOTS; i++) {
         const ItemSlot &slot = entity.itemSlots[i];
         if (slot.itemType == ITEM_NONE) {

@@ -7,8 +7,18 @@
 #define MAP_IRON 2
 #define MAP_TILE_COUNT 3 // keep = last MAP_* + 1
 
-extern uint8_t base_map[GRID_SIZE][MAP_MAX_HEIGHT];
+extern uint8_t base_map[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 extern uint8_t currentMapHeight; // Current height of the map in cells
+extern uint8_t mapOffset; // first visible map row (defined in Map.cpp)
+
+// Map row y -> screen y in pixels, after scrolling by mapOffset. May be negative or below the map area.
+inline int mapScreenY(int y) { return (y - (int)mapOffset) * GRID_SIZE; }
+// Whether map row y is on screen.
+inline bool isRowVisible(int y) { return y >= mapOffset && y < mapOffset + MAP_TILES_HEIGHT_MAX_VISIBLE; }
+// Rows kept visible between the cursor and the edge of the screen when scrolling.
+#define SCROLL_MARGIN 1
+// Scrolls as little as possible so row y is on screen, with SCROLL_MARGIN rows around it.
+void scrollToRow(uint8_t y);
 
 void initMap();
 void drawMap();

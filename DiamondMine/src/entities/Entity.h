@@ -75,7 +75,7 @@ void entityDrawSprite(Entity &entity);
 extern Entity entities[MAX_ENTITIES];
 
 #define ENTITY_MAP_NONE 0xFF // No entity at this position
-extern uint8_t entitiesMap[GRID_SIZE][MAP_MAX_HEIGHT];
+extern uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 
 void initEntities();
 void placeEntity(int x, int y, uint8_t entityType);

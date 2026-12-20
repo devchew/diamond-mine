@@ -1,4 +1,5 @@
 #include "EntityCrusher.h"
+#include "../map/Map.h"
 #include "../sprites/crusher.h"
 
 #define CRUSHER_TIME 200 // frames per item, 2 s at 60 FPS
@@ -80,11 +81,11 @@ static void entityCrusherDebugOverlay(Entity &entity) {
     if (entity.itemSlots[0].itemType != ITEM_NONE) {
         // draw progress bar for input slot
         int progressWidth = (entity.itemSlots[0].progress * GRID_SIZE) / CRUSHER_TIME;
-        gfx_fillRect(entity.x * GRID_SIZE, entity.y * GRID_SIZE + GRID_SIZE - 2, progressWidth, 2, BLUE);
+        gfx_fillRect(entity.x * GRID_SIZE, mapScreenY(entity.y) + GRID_SIZE - 2, progressWidth, 2, BLUE);
     }
     if (entity.itemSlots[1].itemType != ITEM_NONE) {
         // Draw a blue dot to indicate that the output slot is occupied
-        gfx_fillRect(entity.x * GRID_SIZE + GRID_SIZE - 4, entity.y * GRID_SIZE + GRID_SIZE - 4, 2, 2, BLUE);
+        gfx_fillRect(entity.x * GRID_SIZE + GRID_SIZE - 4, mapScreenY(entity.y) + GRID_SIZE - 4, 2, 2, BLUE);
     }
 }
 

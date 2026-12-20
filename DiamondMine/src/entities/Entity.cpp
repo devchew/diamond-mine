@@ -2,6 +2,7 @@
 #include "EntityConveyor.h"
 #include "EntityCrusher.h"
 #include "EntityDrill.h"
+#include "../map/Map.h"
 
 // Behaviour per entity type, indexed by ENTITY_*. nullptr = no behaviour yet.
 static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
@@ -12,14 +13,14 @@ static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
 };
 
 void entityDrawSprite(Entity &entity) {
-    gfx_blit(entity.sprite, entity.x * GRID_SIZE, entity.y * GRID_SIZE, GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
+    gfx_blit(entity.sprite, entity.x * GRID_SIZE, mapScreenY(entity.y), GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
 }
 
 Entity entities[MAX_ENTITIES];
-uint8_t entitiesMap[GRID_SIZE][MAP_MAX_HEIGHT];
+uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 
 void initEntities() {
-    for (int i = 0; i < GRID_SIZE; i++) {
+    for (int i = 0; i < MAP_TILES_WIDTH; i++) {
         for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
             entitiesMap[i][j] = ENTITY_MAP_NONE; // No entity
         }
@@ -40,7 +41,7 @@ void placeEntity(int x, int y, uint8_t entityType) {
     if (entityType == ENTITY_NONE) {
         return; // Do not place an empty entity
     }
-    if (x >= 0 && x < GRID_SIZE && y >= 0 && y < MAP_MAX_HEIGHT) {
+    if (x >= 0 && x < MAP_TILES_WIDTH && y >= 0 && y < MAP_MAX_HEIGHT) {
         removeEntity(x, y); // Remove any existing entity at this position
         uint8_t firstFreeEntityIndex = getFirstFreeEntityIndex();
         if (firstFreeEntityIndex == MAX_ENTITIES) {
@@ -48,7 +49,7 @@ void placeEntity(int x, int y, uint8_t entityType) {
             return;
         }
         uint8_t direction = lastPlacedEntityIndex != ENTITY_MAP_NONE ? entities[lastPlacedEntityIndex].direction : 1; // Use the direction of the last placed entity or default to 1 (right)
-        entities[firstFreeEntityIndex] = Entity{}; // drop items and IO left by the slot's previous entity
+        entities[firstFreeEntityIndex] = Entity{};                                                                    // drop items and IO left by the slot's previous entity
         entities[firstFreeEntityIndex].type = entityType;
         entities[firstFreeEntityIndex].x = x;
         entities[firstFreeEntityIndex].y = y;
@@ -87,7 +88,7 @@ void actionEntity(uint8_t entityIndex) {
 }
 
 Entity *getEntityAt(int x, int y) {
-    if (x >= 0 && x < GRID_SIZE && y >= 0 && y < MAP_MAX_HEIGHT) {
+    if (x >= 0 && x < MAP_TILES_WIDTH && y >= 0 && y < MAP_MAX_HEIGHT) {
         uint8_t entityIndex = entitiesMap[x][y];
         if (entityIndex != ENTITY_MAP_NONE) {
             return &entities[entityIndex];
@@ -121,9 +122,17 @@ void updateEntities() {
     }
 }
 
+// An entity is drawn if its row, or a row next to it, is on screen: items on a belt
+// can stick out up to half a cell into the neighbouring row.
+static bool isEntityOnScreen(const Entity &entity) {
+    return isRowVisible(entity.y) || isRowVisible(entity.y - 1) || isRowVisible(entity.y + 1);
+}
+
 void drawEntities() {
+    // Keep everything inside the map area, so nothing spills over the bottom bar.
+    gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
     for (int i = 0; i < MAX_ENTITIES; i++) {
-        if (entities[i].type != ENTITY_NONE) {
+        if (entities[i].type != ENTITY_NONE && isEntityOnScreen(entities[i])) {
             const EntityBehavior *b = BEHAVIORS[entities[i].type];
             if (b && b->draw) {
                 b->draw(entities[i]);
@@ -132,11 +141,12 @@ void drawEntities() {
     }
     // Second pass, so an item crossing into the next cell is not painted over by its belt.
     for (int i = 0; i < MAX_ENTITIES; i++) {
-        if (entities[i].type != ENTITY_NONE) {
+        if (entities[i].type != ENTITY_NONE && isEntityOnScreen(entities[i])) {
             const EntityBehavior *b = BEHAVIORS[entities[i].type];
             if (b && b->drawOverlay) {
                 b->drawOverlay(entities[i]);
             }
         }
     }
+    gfx_resetClip();
 }

@@ -34,14 +34,15 @@ static const uint8_t *entityIcons[ENTITY_TYPE_COUNT] = {
     SPR_DRILL,
     SPR_CRUSHER};
 
-static void highlightCell(int x, int y) {
-    // dashed rectangle around the cell at (x, y)
+static void highlightCell(int x, int cellY) {
+    // dashed rectangle around the map cell at (x, cellY)
+    int y0 = mapScreenY(cellY);
     for (int i = 0; i < GRID_SIZE; i++) {
         if (i % 4 < 2) {
-            gfx_pixel(x * GRID_SIZE + i, y * GRID_SIZE, WHITE);                 // top
-            gfx_pixel(x * GRID_SIZE + i, y * GRID_SIZE + GRID_SIZE - 1, WHITE); // bottom
-            gfx_pixel(x * GRID_SIZE, y * GRID_SIZE + i, WHITE);                 // left
-            gfx_pixel(x * GRID_SIZE + GRID_SIZE - 1, y * GRID_SIZE + i, WHITE); // right
+            gfx_pixel(x * GRID_SIZE + i, y0, WHITE);                 // top
+            gfx_pixel(x * GRID_SIZE + i, y0 + GRID_SIZE - 1, WHITE); // bottom
+            gfx_pixel(x * GRID_SIZE, y0 + i, WHITE);                 // left
+            gfx_pixel(x * GRID_SIZE + GRID_SIZE - 1, y0 + i, WHITE); // right
         }
     }
 }
@@ -108,6 +109,8 @@ static void updateCursor() {
         // Move cursor right
         cursorX = (cursorX < MAP_TILES_WIDTH - 1) ? cursorX + 1 : 0;
     }
+    // The view follows the cursor (also when it wraps from the bottom to the top).
+    scrollToRow(cursorY);
 }
 
 static void nextEntity() {

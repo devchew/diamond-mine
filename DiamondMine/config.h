@@ -13,5 +13,6 @@ static const uint8_t *const SPR_ITEMS[] = {nullptr, SPR_COPPER_ROCK}; // ITEM_ST
 
 // Map size in cells. GRID_SIZE is also the size of one cell in pixels.
 #define GRID_SIZE 16
-#define MAP_MAX_HEIGHT 64
+#define MAP_MAX_HEIGHT 24
 #define MAP_TILES_WIDTH 8
+#define MAP_TILES_HEIGHT_MAX_VISIBLE 7
