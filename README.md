@@ -6,7 +6,7 @@ It starts from the official `Hello` example.
 ## Prerequisites
 
 - Arduino IDE 2.x (its bundled `arduino-cli` is used), or `arduino-cli` on PATH (`brew install arduino-cli` on macOS)
-- Python 3, to convert the sprites (standard library only; preinstalled on macOS and Linux)
+- Python 3, only for `scripts/web.sh --serve` (the local web preview)
 - Windows: Git for Windows (Git Bash)
 - macOS on Apple Silicon: Rosetta 2. The CHGame RISC-V compiler only ships as an Intel binary for macOS:
 
@@ -30,8 +30,8 @@ bash scripts/build.sh          # compile for Rev1 -> build/DiamondMine.ino.bin (
 bash scripts/build.sh rev0     # compile for the legacy Rev0 board
 ```
 
-VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds. Each build first regenerates
-the headers in `DiamondMine/src/sprites/` from the PNGs in `sprites/` (see [Sprites](#sprites)).
+VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds. The sprite and scene headers the
+build uses are written by the CHGame UI Designer extension when you save (see [Sprites](#sprites)).
 
 ## VS Code extensions
 
@@ -40,27 +40,37 @@ The workspace recommends these in `.vscode/extensions.json`, so VS Code offers t
 | Extension | What for |
 |---|---|
 | [CHGame Emulator](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator) (`devchew.chgame-emulator`) | runs the game inside VS Code and reloads it after each build ([below](#emulator-vs-code)) |
+| [CHGame UI Designer](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-designer) (`devchew.chgame-designer`) | edits the sprites and the UI scenes, and writes their headers ([below](#sprites)) |
 | [C/C++](https://marketplace.visualstudio.com/items?itemName=ms-vscode.cpptools) (`ms-vscode.cpptools`) | IntelliSense for the sketch and the CHGame libraries ([below](#intellisense-vs-code)) |
-| [Rok Sprite Lite](https://marketplace.visualstudio.com/items?itemName=RokRage.rok-sprite-lite) (`RokRage.rok-sprite-lite`) | pixel-art editor for the PNGs in `sprites/` ([below](#sprites)) |
 
-Tasks (*Terminal > Run Task*): *CHGame: Setup*, *CHGame: Build*, *CHGame: Convert sprites*, *CHGame: Web preview*.
+Tasks (*Terminal > Run Task*): *CHGame: Setup*, *CHGame: Build*, *CHGame: Web preview*.
 
 ## Sprites
 
-Sprites are PNG files in `sprites/`. `scripts/png2h.py` converts them into headers in
-`DiamondMine/src/sprites/`. The headers are generated: don't edit them. Edit the PNGs instead.
+Sprites are `.chgspr` files in `sprites/`, edited in VS Code with the
+[CHGame UI Designer](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-designer) extension:
+open one and it shows in a pixel editor (pencil, fill, line, rectangles, picker, mirrored drawing, flip, turn,
+outline, animation frames with onion skin, `.r4` turns, resizing). Saving a sprite writes the headers in
+`DiamondMine/src/sprites/`. They are generated: don't edit them. The settings are in `chgame.ini`, under `[sprites]`.
 
-- PNGs directly in `sprites/` go into `sprites.h`, together with the palette.
-- Each folder in `sprites/` gets its own header: `sprites/conveyor/*.png` becomes `conveyor.h`.
+- **CHGame: New Sprite** (or right-click a folder in `sprites/` > *New Sprite*) makes one.
+- Sprites directly in `sprites/` go into `sprites.h`, together with the palette.
+- Each folder in `sprites/` gets its own header: `sprites/conveyor/*.chgspr` becomes `conveyor.h`.
   Include only the headers you need. A folder header includes `sprites.h` itself.
-- C names come from the file name alone, so they must be unique across all folders.
-- Delete a folder and the next run deletes its header.
+- The file name gives the C name: `drill.chgspr` becomes `SPR_DRILL`, with `SPR_DRILL_W` and `SPR_DRILL_H`.
+  C names must be unique across all folders (a duplicate shows in *Problems*). Rename a sprite with
+  **CHGame: Rename Sprite** (or rename the file): the scenes that use it follow.
+- *Kind* in the editor: `single`; `r4`, the four turns of a square sprite (`SPR_CONVEYOR[4]`: as drawn, then 90, 180
+  and 270 degrees clockwise; draw only one direction); `frames`, an animation (`SPR_CONVEYOR_R[8]` and
+  `SPR_CONVEYOR_R_FRAMES`; pick the frame yourself, for example from `chgame.frameCount`).
+- Draw tiles 16x16, the map grid. Other sizes work too. Index 15 is transparent.
+- A PNG from elsewhere: right-click it > **Import PNG as Sprite** (`x.r4.png` and `x.f8.png` give `r4` and 8 frames).
+- **CHGame: Regenerate Sprite Headers** writes them all again.
 
 ### Palette
 
-The screen shows 16 colours at a time. The palette is `sprites/diamond-mine.hex`, a Lospec `.hex` file
-(one `RRGGBB` a line). Import it in the sprite editor. In the Rok Sprite Lite extension, use the Lospec `.hex`
-palette import. Then draw only with these colours:
+The screen shows 16 colours at a time. The palette is `sprites/diamond-mine.hex` (`palette=` in `chgame.ini`),
+a Lospec `.hex` file (one `RRGGBB` a line). The sprite editor draws with it:
 
 | # | Colour | Use | # | Colour | Use |
 |---|---|---|---|---|---|
@@ -74,39 +84,17 @@ palette import. Then draw only with these colours:
 | 7 | `775533` | earth, wood | 15 | `ff00ff` | **transparent**: don't draw with it |
 
 Every channel is `00`, `11` ... `ff`, so the panel's 12-bit colours (RGB444) show each colour exactly.
-Keep index 0 black and index 1 white. If you change the palette, keep 16 colours and RGB444 values.
-Then re-run the converter.
+Keep index 0 black and index 1 white. If you change the palette, keep 16 colours and RGB444 values;
+the headers are written again when the file is saved.
 
-### Drawing rules
-
-- Draw tiles 16x16, the map grid. Other sizes work too.
-- Leave a pixel transparent (alpha 0) to see through it. It becomes index 15.
-- A colour that is not in the palette stops the conversion with an error that names the file and the pixel.
-  To map such colours to the nearest palette colour instead, run `python3 scripts/png2h.py --nearest`.
-- The file name gives the C name: `drill.png` becomes `SPR_DRILL`, with `SPR_DRILL_W` and `SPR_DRILL_H`.
-- Add `.r4` before `.png` to get the four turns of a square sprite.
-  For example, `conveyor.r4.png` becomes `SPR_CONVEYOR[4]`: as drawn, then 90, 180 and 270 degrees clockwise.
-  Draw only one direction.
-- Add `.fN` before `.png` for an animation of N frames, drawn side by side in one strip.
-  For example, `conveyor_r.f8.png` (128x16) becomes `SPR_CONVEYOR_R[8]`, 16x16 frames, and `SPR_CONVEYOR_R_FRAMES` is 8.
-  Pick the frame yourself, for example from `chgame.frameCount`.
-
-### Converting
-
-```bash
-python3 scripts/png2h.py           # sprites/**/*.png -> DiamondMine/src/sprites/*.h
-```
-
-Builds run it too (`scripts/build.sh`, when `python3` is installed). In VS Code, you can also run
-*Terminal > Run Task > CHGame: Convert sprites*. The script needs only Python 3, with no packages.
-It rewrites a header only when something changed.
+### In the code
 
 The headers hold the bitmaps for `gfx_blit()` (4 bpp, 128 bytes for a 16x16 tile); `sprites.h` also holds
 the palette, `SPRITE_PALETTE`. It does not apply the palette: the sketch does that in `setup()`.
 
 ```cpp
 #include "src/sprites/sprites.h"     // from the sketch folder
-#include "src/sprites/conveyor.h"    // sprites/conveyor/*.png
+#include "src/sprites/conveyor.h"    // sprites/conveyor/*.chgspr
 
 pal::init(SPRITE_PALETTE);                                                    // setup()
 gfx_blit(SPR_STONE, x, y, SPR_STONE_W, SPR_STONE_H, -1);                      // opaque tile
@@ -114,11 +102,38 @@ gfx_blit(SPR_DRILL, x, y, SPR_DRILL_W, SPR_DRILL_H, SPRITE_TRANSPARENT);      //
 gfx_blit(SPR_CONVEYOR[dir], x, y, SPR_CONVEYOR_W, SPR_CONVEYOR_H, -1);        // a .r4 sprite, dir 0..3
 ```
 
+## UI scenes
+
+Screens, menus and overlays are `.chgscr` files in `scenes/`, edited with the same extension. You place sprites,
+text and shapes (pixels, lines, rectangles, rounded rectangles, circles, ellipses, dithered areas) on the 128x128
+screen, and it writes the drawing function: plain `gfx_*` calls. **CHGame: New Scene** makes one.
+
+- Saving a scene writes `DiamondMine/src/ui/scenes/<name>.h` (`[scenes]` in `chgame.ini`).
+- Undo / redo, save and git work as with any file; *Reopen Editor With… > Text Editor* shows the JSON.
+- **Selecting**: drag over empty space to select several elements, Shift+click to add or remove one, Ctrl+A for all.
+  Move, align, recolour, cut, copy and paste them together.
+- **Sprites** are the project's `.chgspr`; ✎ on one opens it in the sprite editor, and the scene follows its changes.
+- **Fonts** are the GFXfont fonts of the installed CHGfx library, plus the built-in 5x7.
+  The preview draws pixels as CHGfx does, so the screen in the editor matches the device.
+- **Background**: an image, such as an emulator screenshot, or another scene to draw under this one. Use it to design
+  a bar or a menu over the game screen. The background never goes into the code.
+- **Parameters**: set *from param* on a text to make it a `const char *` argument of the function (the text is only the
+  preview), or on an animated or `.r4` sprite to pick its frame with an `int` argument. *offset* adds `int ox, int oy`,
+  so you can draw the scene anywhere.
+
+```cpp
+#include "src/ui/scenes/bottom_bar.h"   // from the sketch folder
+drawBar(tileName, entityName);          // in the draw part of loop()
+```
+
+The function expects the scene's default font to be set (`setup()` sets `CHGfx_Tiny3x5`). Text in another font
+switches the font and then switches back.
+
 ## Emulator (VS Code)
 
 The game runs in the [CHGame Emulator](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator)
 extension for VS Code (`devchew.chgame-emulator`, recommended by the workspace in `.vscode/extensions.json`).
-It is configured in `chgame.ini`: it runs `build/DiamondMine.ino.chg` on the Rev1 board and reloads it after
+It is configured in `chgame.ini` (`[emulator]`): it runs `build/DiamondMine.ino.chg` on the Rev1 board and reloads it after
 every build, so just press **Ctrl+Shift+B** / **Cmd+Shift+B** and watch it restart.
 
 ## IntelliSense (VS Code)
