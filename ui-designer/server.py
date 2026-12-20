@@ -15,6 +15,8 @@ Python 3.6+, standard library only. Listens on 127.0.0.1 only.
 """
 import argparse
 import json
+import struct
+import zlib
 import os
 import re
 import sys
@@ -35,7 +37,8 @@ SCENES_DIR = ROOT / "scenes"
 EXPORT_DIR = ROOT / "DiamondMine" / "src" / "ui" / "scenes"
 SCENE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 STATIC = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js",
-          "/render.js": "render.js", "/codegen.js": "codegen.js", "/style.css": "style.css"}
+          "/render.js": "render.js", "/codegen.js": "codegen.js", "/style.css": "style.css",
+          "/sprite-editor.js": "sprite-editor.js"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8"}
 
@@ -219,8 +222,121 @@ def project_info():
         "fonts": load_fonts(errors),
         "exportDir": EXPORT_DIR.relative_to(ROOT).as_posix(),
         "spritesInclude": os.path.relpath(SPRITES_OUT, EXPORT_DIR).replace(os.sep, "/") + "/",
+        "folders": sprite_folders(),
         "errors": errors,
     }
+
+
+# --------------------------------------------------------------------------
+# Sprite editor: writing PNGs
+# --------------------------------------------------------------------------
+SPRITE_FILE = re.compile(r"^(?:([A-Za-z0-9_-]+)/)?([A-Za-z][A-Za-z0-9_-]{0,47})(\.r4|\.f[0-9]{1,2})?\.png$")
+
+
+def sprite_folders():
+    return sorted(d.name for d in SPRITES_DIR.iterdir() if d.is_dir() and not d.name.startswith("."))
+
+
+def sprite_path(rel):
+    """sprites/<folder>/<name>[.r4|.fN].png -> (Path, C name), or raise ValueError."""
+    if not rel.startswith("sprites/"):
+        raise ValueError("a sprite lives in sprites/")
+    m = SPRITE_FILE.match(rel[len("sprites/"):])
+    if not m:
+        raise ValueError("sprite file names hold letters, digits, _ and -, start with a letter, "
+                         "and sit in sprites/ or one folder below it")
+    folder = m.group(1)
+    if folder and png2h.c_name(folder) == png2h.c_name("sprites"):
+        raise ValueError("a folder can't be called 'sprites'")
+    return SPRITES_DIR / rel[len("sprites/"):], png2h.c_name(m.group(2))
+
+
+def write_png(path, w, h, indices, palette):
+    """An RGBA PNG; index 15 (TRANSPARENT) becomes alpha 0."""
+    rows = []
+    for y in range(h):
+        row = bytearray(b"\x00")
+        for x in range(w):
+            i = indices[y * w + x]
+            row += b"\x00\x00\x00\x00" if i == png2h.TRANSPARENT else bytes(palette[i]) + b"\xff"
+        rows.append(bytes(row))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(png)
+    tmp.replace(path)
+
+
+def regenerate_headers():
+    """What scripts/png2h.py does: rewrite the headers that changed. Returns (messages, error)."""
+    found = sorted(SPRITES_DIR.glob("*.hex"))
+    try:
+        headers = png2h.build_headers(SPRITES_DIR, found[0], False)
+    except (png2h.SpriteError, OSError, IndexError, zlib.error) as e:
+        return [], str(e)
+    out, msgs = SPRITES_OUT, []
+    out.mkdir(parents=True, exist_ok=True)
+    for file, (text, count) in headers.items():
+        target = out / file
+        if not target.exists() or target.read_text() != text:
+            target.write_text(text)
+            msgs.append(f"wrote {target.relative_to(ROOT).as_posix()} ({count} sprites)")
+    for target in sorted(out.glob("*.h")):
+        if target.name not in headers and png2h.GENERATED in target.read_text().split("\n", 1)[0]:
+            target.unlink()
+            msgs.append(f"removed {target.relative_to(ROOT).as_posix()}")
+    return msgs, None
+
+
+def rename_in_scenes(old, new):
+    """Points sprite elements of every scene at the new C name. Returns the scenes changed."""
+    changed = []
+    for file in sorted(SCENES_DIR.glob("*.json")):
+        try:
+            scene = json.loads(file.read_text())
+        except ValueError:
+            continue
+        n = 0
+        for el in scene.get("elements", []):
+            if el.get("type") == "sprite" and el.get("sprite") == old:
+                el["sprite"] = new
+                n += 1
+        if n:
+            file.write_text(json.dumps(scene, indent=2) + "\n")
+            changed.append(file.stem)
+    return changed
+
+
+def save_sprite(req):
+    palette = load_palette()
+    path, cname = sprite_path(req["path"])
+    w, h = int(req["w"]), int(req["h"])
+    pixels = req["pixels"]
+    if not (1 <= w <= 1024 and 1 <= h <= 256) or len(pixels) != w * h:
+        raise ValueError("bad size")
+    indices = [int(c, 16) for c in pixels]
+    old = req.get("oldPath")
+    old_path, old_cname = sprite_path(old) if old else (None, None)
+
+    # C names must stay unique across all folders (png2h refuses duplicates)
+    errors = []
+    for s in load_sprites(palette, errors):
+        if s["name"] == cname and (ROOT / s["file"]) not in (path, old_path):
+            raise ValueError(f"{s['file']} already makes {cname}: pick another name")
+    if path.exists() and path != old_path and not req.get("overwrite"):
+        raise FileExistsError(f"{req['path']} exists")
+
+    write_png(path, w, h, indices, palette)
+    if old_path and old_path != path and old_path.exists():
+        old_path.unlink()
+    renamed = rename_in_scenes(old_cname, cname) if old_cname and old_cname != cname else []
+    msgs, err = regenerate_headers()
+    return {"ok": True, "path": req["path"], "name": cname, "renamedIn": renamed, "headers": msgs, "headerError": err}
 
 
 # --------------------------------------------------------------------------
@@ -301,6 +417,13 @@ class Handler(BaseHTTPRequestHandler):
             tmp.write_text(json.dumps(scene, indent=2) + "\n")
             tmp.replace(file)
             return self.send(200, {"ok": True})
+        if path == "/api/sprite":
+            try:
+                return self.send(200, save_sprite(json.loads(self.body())))
+            except FileExistsError as e:
+                return self.send(409, {"error": str(e)})
+            except (ValueError, KeyError, TypeError, png2h.SpriteError, OSError) as e:
+                return self.send(400, {"error": str(e)})
         if path.startswith("/api/export/"):
             name = path[len("/api/export/"):]
             if not SCENE_NAME.match(name):
@@ -332,6 +455,15 @@ class Handler(BaseHTTPRequestHandler):
         if not self.same_origin():
             return
         path = unquote(urlparse(self.path).path)
+        if path == "/api/sprite":
+            try:
+                file, _ = sprite_path(json.loads(self.body())["path"])
+            except (ValueError, KeyError, TypeError) as e:
+                return self.send(400, {"error": str(e)})
+            if file.exists():
+                file.unlink()
+            msgs, err = regenerate_headers()
+            return self.send(200, {"ok": True, "headers": msgs, "headerError": err})
         if path.startswith("/api/scenes/"):
             file = self.scene_path(path[len("/api/scenes/"):])
             if file is None:

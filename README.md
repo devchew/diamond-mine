@@ -131,6 +131,11 @@ Or *Terminal > Run Task > CHGame: UI Designer*. It needs only Python 3 and a bro
   Move, align, recolour, cut (Ctrl+X), copy (Ctrl+C) and paste (Ctrl+V) them together. Pasting into another scene
   keeps the positions.
 - **Sprites** come from `sprites/` (the same PNGs and palette as `png2h.py`). After you edit a PNG, press *Reload sprites*.
+- **Sprite editor**: *+ New* in the sprite list draws a new sprite, ✎ on a sprite (or *Edit sprite…* on a placed one)
+  edits it. Pencil, eraser, fill, line, rectangles, picker, move with wrap-around, mirrored drawing, flip, turn, outline,
+  animation frames with onion skin and a preview, `.r4` turns, resizing, and *Import image…* (colours go to the nearest
+  palette colour). *Save* writes the PNG to `sprites/` (palette colours, index 15 as transparent) and rebuilds the
+  headers in `DiamondMine/src/sprites/` at once. A sprite you rename is renamed in the scenes too.
 - **Fonts** are the GFXfont fonts of the installed CHGfx library, plus the built-in 5x7.
   The preview draws pixels as CHGfx does, so the screen in the editor matches the device.
 - **Background**: load, paste (Ctrl+V) or drop an image, such as an emulator screenshot (F10), or pick another scene to draw

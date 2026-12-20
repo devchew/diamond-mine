@@ -1,6 +1,7 @@
 // app.js - the editor: scenes, tools, canvas, properties, layers, code view.
 import { Gfx, renderScene, fbToImageData, findSprite } from "./render.js";
 import { generate, funcName } from "./codegen.js";
+import { openSpriteEditor, isOpen as spriteEditorOpen } from "./sprite-editor.js";
 
 const $ = (id) => document.getElementById(id);
 const M = 8; // margin around the screen, in screen pixels, to reach elements that stick out
@@ -868,6 +869,38 @@ canvas.addEventListener("drop", (e) => {
   addSprite(s, snapV(pos.x - Math.floor(s.w / 2)), snapV(pos.y - Math.floor(s.h / 2)));
 });
 
+// ------------------------------------------------------------------ sprite editor
+const spriteEditorContext = {
+  project: () => state.project,
+  api,
+  async onSaved(r, oldName) {
+    if (oldName && oldName !== r.name && state.scene) {
+      // the server renamed it in the scene files; do the same here
+      for (const el of state.scene.elements) if (el.type === "sprite" && el.sprite === oldName) el.sprite = r.name;
+    }
+    await reloadSprites();
+  },
+  onDeleted: () => reloadSprites(),
+};
+
+async function reloadSprites() {
+  await loadProject();
+  await loadUnderlay();
+  renderSprites();
+  renderProps();
+  renderLayers();
+  renderCode();
+  render();
+}
+
+function editSprite(s) {
+  openSpriteEditor(spriteEditorContext, s);
+}
+
+function newSprite() {
+  openSpriteEditor(spriteEditorContext, null);
+}
+
 function addSprite(s, x, y) {
   setTool("select");
   addElement({ type: "sprite", sprite: s.name, frame: 0, frameParam: "", transparent: true, x, y });
@@ -985,6 +1018,12 @@ function renderSprites() {
       item.draggable = true;
       item.title = `${s.name}  ${s.w}x${s.h}${s.kind === "r4" ? "  4 turns" : s.kind === "frames" ? `  ${s.frames.length} frames` : ""}\n${s.file}`;
       item.appendChild(spriteThumb(s));
+      const edit = document.createElement("button");
+      edit.className = "edit";
+      edit.textContent = "✎";
+      edit.title = "Edit this sprite";
+      edit.onclick = (e) => { e.stopPropagation(); editSprite(s); };
+      item.appendChild(edit);
       const label = document.createElement("span");
       label.textContent = s.name.replace(/^SPR_/, "");
       item.appendChild(label);
@@ -1208,6 +1247,7 @@ function renderProps() {
         "Name an int parameter of the function to pick the frame at run time.");
     }
     field(box, "transparent", checkInput(el, "transparent"), "Skips index 15 (SPRITE_TRANSPARENT). Off: an opaque, faster blit.");
+    if (s) field(box, "pixels", button("Edit sprite…", () => editSprite(s), { title: s.file }));
   }
 
   if (el.type === "text") {
@@ -1386,6 +1426,7 @@ function wire() {
   $("btnCut").onclick = () => cutSelection();
   $("btnCopyEl").onclick = () => copySelection();
   $("btnPaste").onclick = () => paste();
+  $("btnNewSprite").onclick = newSprite;
   window.addEventListener("storage", (e) => { if (e.key === "uid.clipboard") updateEditButtons(); });
 
   $("btnNew").onclick = async () => {
@@ -1450,7 +1491,7 @@ function wire() {
 
   // Ctrl+C / Ctrl+X / Ctrl+V: elements go to the system clipboard as JSON too.
   const onCopy = (e, cut) => {
-    if (isTyping(e.target) || !state.selection.length) return;
+    if (spriteEditorOpen() || isTyping(e.target) || !state.selection.length) return;
     e.preventDefault();
     const data = cut ? cutSelection() : copySelection();
     if (data) e.clipboardData?.setData("text/plain", JSON.stringify(data));
@@ -1458,7 +1499,7 @@ function wire() {
   document.addEventListener("copy", (e) => onCopy(e, false));
   document.addEventListener("cut", (e) => onCopy(e, true));
   document.addEventListener("paste", (e) => {
-    if (isTyping(e.target) || !state.scene) return;
+    if (spriteEditorOpen() || isTyping(e.target) || !state.scene) return;
     const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
     if (item) { e.preventDefault(); setBackgroundFromBlob(item.getAsFile()); return; }
     e.preventDefault();
@@ -1468,7 +1509,7 @@ function wire() {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (isTyping(e.target)) return;
+    if (spriteEditorOpen() || isTyping(e.target)) return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     const els = selectedEls();
