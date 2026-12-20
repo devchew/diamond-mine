@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "kind": "single",
+  "w": 16,
+  "h": 10,
+  "frames": [
+    [
+      "ffffffffff2222ff",
+      "fffffffff255552f",
+      "ff4444ff25005552",
+      "f455f54f25050552",
+      "455f555425005552",
+      "45f555f425050552",
+      "4f555f54f200552f",
+      "4555f554ff2222ff",
+      "f45f554fffffffff",
+      "ff4444ffffffffff"
+    ]
+  ]
+}

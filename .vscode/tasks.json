@@ -26,26 +26,6 @@
         "isDefault": true
       },
       "problemMatcher": "$gcc"
-    },
-    {
-      "label": "CHGame: Convert sprites",
-      "type": "shell",
-      "command": "python3 scripts/png2h.py",
-      "problemMatcher": []
-    },
-    {
-      "label": "CHGame: UI Designer",
-      "type": "shell",
-      "command": "python3 ui-designer/server.py",
-      "isBackground": true,
-      "problemMatcher": []
-    },
-    {
-      "label": "CHGame: Web preview",
-      "type": "shell",
-      "command": "bash scripts/web.sh --serve",
-      "isBackground": true,
-      "problemMatcher": []
     }
   ]
 }
