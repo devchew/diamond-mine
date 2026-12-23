@@ -8,6 +8,7 @@ extern int32_t money;
 // Machines in stock, by ENTITY_*: building one takes it, demolishing gives it back.
 extern uint8_t stock[ENTITY_TYPE_COUNT];
 extern bool shopUnlocked; // the shop opens once the first money is in
+extern uint8_t dynamite;  // sticks in stock: each blows up one rock
 
 void initGame(); // after initMap and initEntities: starting stock and the intro
 
@@ -25,6 +26,7 @@ struct GameState {
     uint8_t step;
     uint8_t mapHeight;
     uint8_t flags; // GAME_FLAG_*
+    uint8_t dynamite;
 };
 #define GAME_FLAG_SHOP 1
 #define GAME_FLAG_WON 2
@@ -45,6 +47,13 @@ void gameDemolish(int x, int y);
 bool entityUnlocked(uint8_t entityType);
 uint16_t entityPrice(uint8_t entityType);
 bool gameBuyEntity(uint8_t entityType);
+
+// Dynamite: sold once the late game comes (dynamiteUnlocked), used on rock.
+bool dynamiteUnlocked();
+uint16_t dynamitePrice();
+bool gameBuyDynamite();
+// Blows up the rock at (x, y) with a stick from stock. Says why not in a toast.
+bool gameBlast(int x, int y);
 
 // The next MAP_LAND_STEP rows of the plot.
 bool landForSale();

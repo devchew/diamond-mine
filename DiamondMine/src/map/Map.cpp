@@ -207,6 +207,40 @@ const char *mapTileName(uint8_t tileType) {
     }
 }
 
+bool mapBlast(int x, int y) {
+    if (getTileAt(x, y) != MAP_STONE) {
+        return false;
+    }
+    base_map[x][y] = MAP_EMPTY;
+    return true;
+}
+
+// A rock of the plot that is earth now has been blown up.
+void mapGetBlasted(uint8_t bits[MAP_BLAST_BYTES]) {
+    for (int i = 0; i < MAP_BLAST_BYTES; i++) {
+        bits[i] = 0;
+    }
+    for (int y = 0; y < MAP_MAX_HEIGHT; y++) {
+        for (int x = 0; x < MAP_TILES_WIDTH; x++) {
+            if (plotTile(PLOT[y][x]) == MAP_STONE && base_map[x][y] != MAP_STONE) {
+                int i = y * MAP_TILES_WIDTH + x;
+                bits[i / 8] |= 1 << (i % 8);
+            }
+        }
+    }
+}
+
+void mapSetBlasted(const uint8_t bits[MAP_BLAST_BYTES]) {
+    for (int y = 0; y < MAP_MAX_HEIGHT; y++) {
+        for (int x = 0; x < MAP_TILES_WIDTH; x++) {
+            int i = y * MAP_TILES_WIDTH + x;
+            if (bits[i / 8] & (1 << (i % 8))) {
+                mapBlast(x, y);
+            }
+        }
+    }
+}
+
 uint8_t mapTileOre(uint8_t tileType) {
     switch (tileType) {
     case MAP_COAL:

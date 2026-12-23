@@ -6,11 +6,14 @@ int32_t money = 0;
 uint8_t stock[ENTITY_TYPE_COUNT];
 bool shopUnlocked = false;
 bool gameDirty = false;
+uint8_t dynamite = 0;
 
 #define START_CONVEYORS 12
 #define START_DRILLS 1
 #define SHOP_OPEN_MONEY 25  // the shop opens when this much is in the bank
 #define CONTRACT_OFFER_AT 5 // coal sold before the first contract is offered
+#define DYNAMITE_AFTER 3    // contracts done before the shop sells dynamite (the late game: silver, diamonds)
+#define DYNAMITE_PRICE 150
 
 // ---- Contracts: one after another; finishing one pays its bonus and offers the next. ----
 
@@ -96,6 +99,7 @@ void initGame() {
     stock[ENTITY_CONVEYOR] = START_CONVEYORS;
     stock[ENTITY_DRILL] = START_DRILLS;
     shopUnlocked = false;
+    dynamite = 0;
     contract = CONTRACT_NONE;
     contractsDone = 0;
     contractProgress = 0;
@@ -127,6 +131,7 @@ void gameGetState(GameState &s) {
     s.step = step;
     s.mapHeight = currentMapHeight;
     s.flags = (shopUnlocked ? GAME_FLAG_SHOP : 0) | (won ? GAME_FLAG_WON : 0);
+    s.dynamite = dynamite;
 }
 
 void gameSetState(const GameState &s) {
@@ -145,6 +150,7 @@ void gameSetState(const GameState &s) {
     currentMapHeight = s.mapHeight >= MAP_START_HEIGHT && s.mapHeight <= MAP_MAX_HEIGHT ? s.mapHeight : MAP_START_HEIGHT;
     shopUnlocked = s.flags & GAME_FLAG_SHOP;
     won = s.flags & GAME_FLAG_WON;
+    dynamite = s.dynamite;
     discoverOre(false); // ore on the land already bought is no news
     gameDirty = false;
 }
@@ -178,6 +184,9 @@ void updateGame() {
         money += c.bonus;
         dialogPush(c.doneTitle, c.done);
         contractsDone++;
+        if (contractsDone == DYNAMITE_AFTER) {
+            dialogPush("DYNAMITE", "The shop sells DYNAMITE\nnow. Pick it with SELECT\nand press A on a rock to\nblow it up and free the\nland under it.");
+        }
         if (contract + 1u < CONTRACT_COUNT) {
             startContract(contract + 1);
         } else {
@@ -214,7 +223,9 @@ bool gameBuild(int x, int y, uint8_t entityType) {
     }
     uint8_t tile = getTileAt(x, y);
     if (!canPlaceEntity(tile, entityType)) {
-        if (entityType == ENTITY_DRILL && tile != MAP_BAY && tile != MAP_BAY_DOCK) {
+        if (tile == MAP_STONE) {
+            dialogToast(dynamiteUnlocked() ? "Rock: blow it up first" : "Rock: nothing goes here");
+        } else if (entityType == ENTITY_DRILL && tile != MAP_BAY && tile != MAP_BAY_DOCK) {
             dialogToast("A drill needs ore under it");
         }
         return false;
@@ -283,8 +294,41 @@ bool gameBuyEntity(uint8_t entityType) {
     return true;
 }
 
-// Price of each land purchase, in order: the plot gets dearer the further it goes.
-static const uint16_t LAND_PRICES[] = {40, 80, 120, 180, 250, 350, 450, 600, 800};
+bool dynamiteUnlocked() {
+    return contractsDone >= DYNAMITE_AFTER;
+}
+
+uint16_t dynamitePrice() {
+    return DYNAMITE_PRICE;
+}
+
+bool gameBuyDynamite() {
+    if (!dynamiteUnlocked() || money < DYNAMITE_PRICE || dynamite == UINT8_MAX) {
+        return false;
+    }
+    money -= DYNAMITE_PRICE;
+    dynamite++;
+    gameDirty = true;
+    return true;
+}
+
+bool gameBlast(int x, int y) {
+    if (!isRowOwned(y) || getTileAt(x, y) != MAP_STONE) {
+        return false;
+    }
+    if (dynamite == 0) {
+        dialogToast("No dynamite: buy in the shop");
+        return false;
+    }
+    dynamite--;
+    mapBlast(x, y);
+    gameDirty = true;
+    return true;
+}
+
+// Price of each land purchase, in order: the plot gets dearer the further it goes. The first one should
+// take a while (the coal contract's bonus helps), not come with the first few coal.
+static const uint16_t LAND_PRICES[] = {200, 300, 400, 500, 650, 800, 1000, 1250, 1500};
 #define LAND_PRICE_COUNT (sizeof(LAND_PRICES) / sizeof(LAND_PRICES[0]))
 
 bool landForSale() {

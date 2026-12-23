@@ -9,6 +9,8 @@ You bought a narrow but very long plot; you can only afford its first metres, an
 Drills mine the ore under them (coal, iron, copper, silver, diamonds), belts carry it to a ramp of the loading bay at
 the top, and the bay sells everything it gets. Contracts pay a bonus; a smelter turns ore into bars worth more, and
 silver must go through a crusher first; the shop sells machines and the next rows of land. Selling the first diamond wins.
+Rocks block the land under them until late in the game, when the shop sells dynamite: pick it in the hotbar and
+press A on a rock to blow it up.
 
 | Button | In the game | In the shop / a message |
 |---|---|---|

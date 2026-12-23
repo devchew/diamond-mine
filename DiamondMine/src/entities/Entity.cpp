@@ -60,8 +60,8 @@ bool canPlaceEntity(uint8_t tileType, uint8_t entityType) {
     if (entityType == ENTITY_RAMP) {
         return tileType == MAP_BAY_DOCK; // ramps go only on the bay's docks (placed by initEntities)
     }
-    if (tileType == MAP_BAY || tileType == MAP_BAY_DOCK) {
-        return false; // nothing else on the loading bay
+    if (tileType == MAP_BAY || tileType == MAP_BAY_DOCK || tileType == MAP_STONE) {
+        return false; // nothing else on the loading bay; nothing on rock until it is blown up
     }
     if (entityType == ENTITY_DRILL) {
         return mapTileOre(tileType) != ITEM_NONE; // a drill needs ore under it

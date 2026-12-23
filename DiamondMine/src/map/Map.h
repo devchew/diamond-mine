@@ -4,7 +4,7 @@
 #include "../game/Items.h"
 
 #define MAP_EMPTY 0
-#define MAP_STONE 1
+#define MAP_STONE 1      // rock: nothing can be built on it until dynamite blows it up
 #define MAP_IRON 2       // iron ore
 #define MAP_BAY 3        // loading bay: nothing can be built on it
 #define MAP_BAY_DOCK 4   // loading bay dock: initEntities puts a ramp (ENTITY_RAMP) on each
@@ -55,3 +55,11 @@ uint8_t getTileAt(int x, int y);
 const char *mapTileName(uint8_t tileType);
 // Item a drill mines from a tile of this type; ITEM_NONE if there is nothing to mine.
 uint8_t mapTileOre(uint8_t tileType);
+
+// Blows up the rock at (x, y): it becomes earth. false if there is no rock.
+bool mapBlast(int x, int y);
+// The rocks blown up so far, a bit a cell (y * MAP_TILES_WIDTH + x), for the save.
+#define MAP_BLAST_BYTES ((MAP_TILES_WIDTH * MAP_MAX_HEIGHT + 7) / 8)
+void mapGetBlasted(uint8_t bits[MAP_BLAST_BYTES]);
+// After initMap: blows those rocks up again.
+void mapSetBlasted(const uint8_t bits[MAP_BLAST_BYTES]);

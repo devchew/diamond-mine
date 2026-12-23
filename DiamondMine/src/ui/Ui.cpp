@@ -14,7 +14,11 @@ uint8_t selectedHotbarPosition = 0;
 // The machines in the hotbar, left to right; a slot shows once its machine is unlocked.
 static const uint8_t HOTBAR[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_CRUSHER};
 #define HOTBAR_SLOTS (sizeof(HOTBAR) / sizeof(HOTBAR[0]))
+#define HOTBAR_POSITION_DYNAMITE 5 // a slot of its own once the shop sells dynamite
 #define HOTBAR_POSITION_DEMOLISH 6
+
+#define BLAST_FRAMES 24
+static uint8_t blastX, blastY, blastFrames = 0; // the explosion being drawn, frames left
 
 // entity to icon mapping
 static const uint8_t *const entityIcons[ENTITY_TYPE_COUNT] = {
@@ -62,7 +66,30 @@ static void drawHotbar() {
         drawSlot(1 + i * 18, 99, entityIcons[type], count, selectedHotbarPosition == i);
     }
 
+    if (dynamiteUnlocked()) {
+        char count[6];
+        fmtInt(count, dynamite);
+        drawSlot(1 + HOTBAR_POSITION_DYNAMITE * 18, 99, SPR_DYNAMITE, count, selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE);
+    }
+
     drawSlot(111, 99, SPR_DEMOLISH, "REM", selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH);
+}
+
+// A flash and a ring of fire growing out of the cell blown up.
+static void drawBlast() {
+    if (blastFrames == 0) {
+        return;
+    }
+    blastFrames--;
+    int t = BLAST_FRAMES - blastFrames; // 1 .. BLAST_FRAMES
+    int cx = blastX * GRID_SIZE + GRID_SIZE / 2, cy = mapScreenY(blastY) + GRID_SIZE / 2;
+    gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
+    if (t < 6) {
+        gfx_fillCircle(cx, cy, 2 + t * 2, C_WHITE);
+    }
+    gfx_circle(cx, cy, 3 + t, C_GOLD);
+    gfx_circle(cx, cy, 2 + t / 2, C_RED);
+    gfx_resetClip();
 }
 
 // Money on the left, the contract on the right, over the top of the map.
@@ -125,8 +152,8 @@ static void dragStep(int fromX, int fromY, uint8_t dir) {
         gameDemolish(cursorX, cursorY);
         return;
     }
-    if (HOTBAR[selectedHotbarPosition] != ENTITY_CONVEYOR) {
-        return; // only belts are laid in lines
+    if (selectedHotbarPosition >= HOTBAR_SLOTS || HOTBAR[selectedHotbarPosition] != ENTITY_CONVEYOR) {
+        return; // only belts are laid in lines (and dynamite goes one stick at a time)
     }
     // A belt on the new cell, pointing on; a belt already there is turned, any other machine is left alone.
     Entity *here = getEntityAt(cursorX, cursorY);
@@ -150,13 +177,20 @@ static void dragStep(int fromX, int fromY, uint8_t dir) {
 }
 
 // Next unlocked machine, then the demolish slot, then round again.
+static bool hotbarPositionUsable(uint8_t pos) {
+    if (pos < HOTBAR_SLOTS) {
+        return entityUnlocked(HOTBAR[pos]);
+    }
+    if (pos == HOTBAR_POSITION_DYNAMITE) {
+        return dynamiteUnlocked();
+    }
+    return pos == HOTBAR_POSITION_DEMOLISH;
+}
+
 static void nextEntity() {
     do {
         selectedHotbarPosition = selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH ? 0 : selectedHotbarPosition + 1;
-        if (selectedHotbarPosition >= HOTBAR_SLOTS) {
-            selectedHotbarPosition = HOTBAR_POSITION_DEMOLISH;
-        }
-    } while (selectedHotbarPosition != HOTBAR_POSITION_DEMOLISH && !entityUnlocked(HOTBAR[selectedHotbarPosition]));
+    } while (!hotbarPositionUsable(selectedHotbarPosition));
 }
 
 static void updateSelectedEntity() {
@@ -164,6 +198,12 @@ static void updateSelectedEntity() {
         dragging = true; // until A is let go
         if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
             gameDemolish(cursorX, cursorY);
+        } else if (selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE) {
+            if (gameBlast(cursorX, cursorY)) {
+                blastX = cursorX;
+                blastY = cursorY;
+                blastFrames = BLAST_FRAMES;
+            }
         } else {
             gameBuild(cursorX, cursorY, HOTBAR[selectedHotbarPosition]);
         }
@@ -191,6 +231,8 @@ inline void drawBar() {
     gfx_blit(SPR_BUTTON_A, 1, 117, SPR_BUTTON_A_W, SPR_BUTTON_A_H, SPRITE_TRANSPARENT);
     if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
         gfx_text(18, 124, "Remove", C_WHITE);
+    } else if (selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE) {
+        gfx_text(18, 124, "Blast", C_WHITE);
     } else {
         gfx_text(18, 124, "Place", C_WHITE);
     }
@@ -202,7 +244,8 @@ inline void drawBar() {
     }
 
     if (shopUnlocked) {
-        gfx_text(91, 124, "STA:Shop", C_GOLD);
+        gfx_blit(SPR_BUTTON_START, 87, 117, SPR_BUTTON_START_W, SPR_BUTTON_START_H, SPRITE_TRANSPARENT);
+        gfx_text(105, 124, "Shop", C_GOLD);
     } else {
         gfx_blit(SPR_BUTTON_SELECT, 87, 117, SPR_BUTTON_SELECT_W, SPR_BUTTON_SELECT_H, SPRITE_TRANSPARENT);
         gfx_text(105, 124, "Pick", C_WHITE);
@@ -248,6 +291,7 @@ void drawUi() {
         drawDialog();
         return;
     }
+    drawBlast();
     highlightCell(cursorX, cursorY);
     drawHud();
     drawToast();

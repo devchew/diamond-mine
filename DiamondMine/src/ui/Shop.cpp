@@ -9,14 +9,17 @@
 // The rows of the shop, top to bottom.
 static const uint8_t SHOP_ENTITIES[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_CRUSHER};
 #define SHOP_ENTITY_COUNT (sizeof(SHOP_ENTITIES) / sizeof(SHOP_ENTITIES[0]))
-#define SHOP_ROWS (SHOP_ENTITY_COUNT + 2) // + land, + new game
-#define SHOP_ROW_LAND SHOP_ENTITY_COUNT
-#define SHOP_ROW_NEW_GAME (SHOP_ENTITY_COUNT + 1)
-#define SHOP_ROW_H 16 // 6 rows fit between the title and the bottom bar
-#define SHOP_TOP 16
+#define SHOP_ROW_DYNAMITE SHOP_ENTITY_COUNT
+#define SHOP_ROW_LAND (SHOP_ENTITY_COUNT + 1)
+#define SHOP_ROW_NEW_GAME (SHOP_ENTITY_COUNT + 2)
+#define SHOP_ROWS (SHOP_ENTITY_COUNT + 3) // + dynamite, + land, + new game
+#define SHOP_ROW_H 16
+#define SHOP_TOP 14
+#define SHOP_VISIBLE 6 // rows on screen at once: the list scrolls with the selection
 
 static bool open = false;
 static uint8_t row = 0;
+static uint8_t firstRow = 0; // the top row on screen
 static uint8_t flash = 0; // frames left of the "bought" / "can't" flash on the row
 static bool flashOk = false;
 static bool confirmNewGame = false; // A pressed once on "New game": the next A starts over
@@ -34,6 +37,9 @@ void openShop() {
 static bool rowAvailable(uint8_t r) {
     if (r == SHOP_ROW_NEW_GAME) {
         return true;
+    }
+    if (r == SHOP_ROW_DYNAMITE) {
+        return dynamiteUnlocked();
     }
     return r == SHOP_ROW_LAND ? landForSale() : entityUnlocked(SHOP_ENTITIES[r]);
 }
@@ -56,6 +62,11 @@ void updateShop() {
     if (chgame.justPressed(DOWN_BUTTON)) {
         row = row < SHOP_ROWS - 1 ? row + 1 : 0;
     }
+    if (row < firstRow) {
+        firstRow = row;
+    } else if (row >= firstRow + SHOP_VISIBLE) {
+        firstRow = row - SHOP_VISIBLE + 1;
+    }
     if (chgame.justPressed(A_BUTTON)) {
         if (row == SHOP_ROW_NEW_GAME) {
             if (confirmNewGame) {
@@ -72,6 +83,8 @@ void updateShop() {
             if (ok) {
                 scrollToRow(currentMapHeight - 1); // show the new land when the shop closes
             }
+        } else if (row == SHOP_ROW_DYNAMITE) {
+            ok = gameBuyDynamite();
         } else {
             ok = gameBuyEntity(SHOP_ENTITIES[row]);
         }
@@ -81,12 +94,12 @@ void updateShop() {
 }
 
 static void drawRow(uint8_t r) {
-    int y = SHOP_TOP + r * SHOP_ROW_H;
+    int y = SHOP_TOP + (r - firstRow) * SHOP_ROW_H;
     bool selected = r == row;
     bool available = rowAvailable(r);
     uint8_t frame = selected ? (flash ? (flashOk ? C_GREEN : C_RED) : C_GOLD) : C_STONE;
-    gfx_fillRoundRect(2, y, 124, SHOP_ROW_H - 2, 2, selected ? C_SLATE : C_BLACK);
-    gfx_roundRect(2, y, 124, SHOP_ROW_H - 2, 2, frame);
+    gfx_fillRoundRect(2, y, 119, SHOP_ROW_H - 2, 2, selected ? C_SLATE : C_BLACK); // the right edge keeps the scroll arrows
+    gfx_roundRect(2, y, 119, SHOP_ROW_H - 2, 2, frame);
 
     if (r == SHOP_ROW_NEW_GAME) {
         gfx_fillRect(6, y + 3, 8, 8, C_RED); // a red stop as the icon
@@ -116,6 +129,12 @@ static void drawRow(uint8_t r) {
         } else {
             fmtStr(p, "all yours");
         }
+    } else if (r == SHOP_ROW_DYNAMITE) {
+        gfx_blit(SPR_DYNAMITE, 6, y + 3, SPR_DYNAMITE_W, SPR_DYNAMITE_H, SPRITE_TRANSPARENT);
+        name = "Dynamite: 1 rock";
+        price = dynamitePrice();
+        p = fmtStr(buf, "have ");
+        fmtInt(p, dynamite);
     } else {
         uint8_t type = SHOP_ENTITIES[r];
         static const uint8_t *const ICONS[] = {SPR_CONVEYOR, SPR_DRILL, SPR_SMELTER, SPR_CRUSHER};
@@ -135,7 +154,7 @@ static void drawRow(uint8_t r) {
     gfx_text(20, y + 12, buf, C_METAL);
     char pb[12];
     fmtMoney(pb, price);
-    gfx_text(122 - gfx_textWidth(pb), y + 9, pb, money >= price ? C_GOLD : C_RED);
+    gfx_text(117 - gfx_textWidth(pb), y + 9, pb, money >= price ? C_GOLD : C_RED);
 }
 
 void drawShop() {
@@ -149,8 +168,20 @@ void drawShop() {
     fmtCash(buf, money);
     gfx_text(124 - gfx_textWidth(buf), 8, buf, C_GOLD);
 
-    for (uint8_t r = 0; r < SHOP_ROWS; r++) {
+    for (uint8_t r = firstRow; r < SHOP_ROWS && r < firstRow + SHOP_VISIBLE; r++) {
         drawRow(r);
+    }
+    // more rows above / below: small arrows on the right edge
+    if (firstRow > 0) {
+        gfx_pixel(124, SHOP_TOP, C_GOLD);
+        gfx_hline(123, SHOP_TOP + 1, 3, C_GOLD);
+        gfx_hline(122, SHOP_TOP + 2, 5, C_GOLD);
+    }
+    if (firstRow + SHOP_VISIBLE < SHOP_ROWS) {
+        int y = SHOP_TOP + SHOP_VISIBLE * SHOP_ROW_H - 5;
+        gfx_hline(122, y, 5, C_GOLD);
+        gfx_hline(123, y + 1, 3, C_GOLD);
+        gfx_pixel(124, y + 2, C_GOLD);
     }
 
     gfx_fillRect(0, 116, 128, 12, C_STONE);

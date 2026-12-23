@@ -6,7 +6,7 @@
 
 // Our records among the ones of every game ever on the console; bump the version when SaveData changes.
 static const uint32_t SAVE_MAGIC = save::magic("DMIN");
-#define SAVE_VERSION 2 // 2: machines as a list (the crusher did not fit 2 bits of type)
+#define SAVE_VERSION 3 // 2: machines as a list; 3: dynamite and the rocks blown up
 
 // Autosave at most this often while something changes: each save wears the flash a little.
 #define AUTOSAVE_FRAMES (60 * 60) // 1 min at 60 FPS
@@ -23,6 +23,7 @@ struct SavedMachine {
 struct SaveData {
     GameState game;
     uint8_t cursorX, cursorY;
+    uint8_t blasted[MAP_BLAST_BYTES]; // rocks blown up (mapGetBlasted)
     uint8_t machineCount;
     SavedMachine machines[SAVED_MACHINES];
 };
@@ -36,6 +37,7 @@ static uint16_t framesSinceSave = 0;
 static void saveNow() {
     SaveData d = {};
     gameGetState(d.game);
+    mapGetBlasted(d.blasted);
     for (int i = 0; i < MAX_ENTITIES && d.machineCount < SAVED_MACHINES; i++) {
         const Entity &e = entities[i];
         if (e.type == ENTITY_NONE || e.type == ENTITY_RAMP) {
@@ -57,6 +59,7 @@ bool loadGame() {
         return false;
     }
     gameSetState(d.game);
+    mapSetBlasted(d.blasted); // before the machines: some stand where a rock was
     for (int i = 0; i < d.machineCount && i < SAVED_MACHINES; i++) {
         const SavedMachine &m = d.machines[i];
         int x = m.cell % MAP_TILES_WIDTH, y = m.cell / MAP_TILES_WIDTH;
