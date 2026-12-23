@@ -6,11 +6,14 @@
 #include "src/ui/Ui.h"
 
 void testEntityMap() {
-    // Test placing entities on the map
-    placeEntity(1, 1, ENTITY_DRILL);
-    placeEntity(2, 1, ENTITY_CONVEYOR);
-    placeEntity(3, 1, ENTITY_CRUSHER);
-    placeEntity(4, 1, ENTITY_CONVEYOR);
+    // Test placing entities on the map: drill -> belt -> crusher -> belt up into the ramp at (5, 1)
+    placeEntity(2, 2, ENTITY_DRILL);
+    placeEntity(3, 2, ENTITY_CONVEYOR);
+    placeEntity(4, 2, ENTITY_CRUSHER);
+    placeEntity(5, 2, ENTITY_CONVEYOR);
+    for (int i = 0; i < 3; i++) {
+        actionEntity(entitiesMap[5][2]); // right -> up
+    }
 }
 
 void setup() {

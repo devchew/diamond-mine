@@ -32,7 +32,8 @@ static const uint8_t *entityIcons[ENTITY_TYPE_COUNT] = {
     nullptr,
     SPR_CONVEYOR,
     SPR_DRILL,
-    SPR_CRUSHER};
+    SPR_CRUSHER,
+    nullptr}; // ENTITY_RAMP: never in the inventory
 
 static void highlightCell(int x, int cellY) {
     // dashed rectangle around the map cell at (x, cellY)
@@ -51,6 +52,8 @@ static void drawSlot(int x, int y, const uint8_t *icon, const char *text, const 
     gfx_roundRect(x, y, 16, 16, 1, selected ? 8 /* #cc6633 */ : 2 /* #222233 */);
     if (icon != nullptr) {
         gfx_blit(icon, x + 2, y + 2, 8, 8, SPRITE_TRANSPARENT);
+    }
+    if (text != nullptr) {
         gfx_text(x + 15 - gfx_textWidth(text), y + 14, text, WHITE);
     }
 }
@@ -63,7 +66,7 @@ static void drawHotbar() {
             1 + i * 18,
             99,
             entityIcons[inventory[i].entityType],
-            std::to_string(inventory[i].quantity).c_str(),
+            inventory[i].entityType == ENTITY_NONE ? nullptr : std::to_string(inventory[i].quantity).c_str(),
             selectedHotbarPosition == i);
     }
 
@@ -128,7 +131,10 @@ static void nextEntity() {
 static void updateSelectedEntity() {
     if (chgame.justPressed(A_BUTTON)) {
         if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
-            removeEntity(cursorX, cursorY);
+            uint8_t tile = getTileAt(cursorX, cursorY);
+            if (tile != MAP_BAY && tile != MAP_BAY_DOCK) { // the bay's ramps stay
+                removeEntity(cursorX, cursorY);
+            }
             return;
         }
 
@@ -160,6 +166,8 @@ static const char *entityName(uint8_t entityType) {
         return "Drill";
     case ENTITY_CRUSHER:
         return "Crusher";
+    case ENTITY_RAMP:
+        return "Ramp";
     default:
         return "Unknown";
     }
@@ -175,7 +183,7 @@ inline void drawBar() {
         gfx_text(20, 124, "Place", WHITE);
     }
 
-    if (getEntityAt(cursorX, cursorY)) {
+    if (getEntityAt(cursorX, cursorY) && getEntityAt(cursorX, cursorY)->actionName) {
         gfx_blit(SPR_BUTTON_B, 46, 117, SPR_BUTTON_B_W, SPR_BUTTON_B_H, SPRITE_TRANSPARENT);
         gfx_text(63, 124, getEntityAt(cursorX, cursorY)->actionName, WHITE);
     }

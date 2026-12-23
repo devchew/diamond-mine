@@ -2,6 +2,7 @@
 #include "EntityConveyor.h"
 #include "EntityCrusher.h"
 #include "EntityDrill.h"
+#include "EntityRamp.h"
 #include "../map/Map.h"
 
 // Behaviour per entity type, indexed by ENTITY_*. nullptr = no behaviour yet.
@@ -10,6 +11,7 @@ static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
     &entityConveyorBehavior, // ENTITY_CONVEYOR
     &entityDrillBehavior,    // ENTITY_DRILL
     &entityCrusherBehavior,  // ENTITY_CRUSHER
+    &entityRampBehavior,     // ENTITY_RAMP
 };
 
 void entityDrawSprite(Entity &entity) {
@@ -19,12 +21,23 @@ void entityDrawSprite(Entity &entity) {
 Entity entities[MAX_ENTITIES];
 uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 
+uint8_t lastPlacedEntityIndex = ENTITY_MAP_NONE; // Keep track of the last placed entity index
+
 void initEntities() {
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
         for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
             entitiesMap[i][j] = ENTITY_MAP_NONE; // No entity
         }
     }
+    // Every dock of the loading bay gets its ramp; the player never places them.
+    for (int i = 0; i < MAP_TILES_WIDTH; i++) {
+        for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
+            if (getTileAt(i, j) == MAP_BAY_DOCK) {
+                placeEntity(i, j, ENTITY_RAMP);
+            }
+        }
+    }
+    lastPlacedEntityIndex = ENTITY_MAP_NONE; // the player's first entity does not face like a ramp
 }
 
 uint8_t getFirstFreeEntityIndex() {
@@ -36,12 +49,18 @@ uint8_t getFirstFreeEntityIndex() {
     return MAX_ENTITIES; // No free entity
 }
 
-uint8_t lastPlacedEntityIndex = ENTITY_MAP_NONE; // Keep track of the last placed entity index
-void placeEntity(int x, int y, uint8_t entityType) {
-    if (entityType == ENTITY_NONE) {
-        return; // Do not place an empty entity
+bool canPlaceEntity(uint8_t tileType, uint8_t entityType) {
+    if (entityType == ENTITY_NONE || entityType >= ENTITY_TYPE_COUNT) {
+        return false;
     }
-    if (x >= 0 && x < MAP_TILES_WIDTH && y >= 0 && y < MAP_MAX_HEIGHT) {
+    if (entityType == ENTITY_RAMP) {
+        return tileType == MAP_BAY_DOCK; // ramps go only on the bay's docks (placed by initEntities)
+    }
+    return tileType != MAP_BAY && tileType != MAP_BAY_DOCK; // nothing else on the loading bay
+}
+
+void placeEntity(int x, int y, uint8_t entityType) {
+    if (x >= 0 && x < MAP_TILES_WIDTH && y >= 0 && y < MAP_MAX_HEIGHT && canPlaceEntity(getTileAt(x, y), entityType)) {
         removeEntity(x, y); // Remove any existing entity at this position
         uint8_t firstFreeEntityIndex = getFirstFreeEntityIndex();
         if (firstFreeEntityIndex == MAX_ENTITIES) {

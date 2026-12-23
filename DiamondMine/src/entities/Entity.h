@@ -8,12 +8,14 @@
 #define ENTITY_CONVEYOR 1
 #define ENTITY_DRILL 2
 #define ENTITY_CRUSHER 3
-#define ENTITY_TYPE_COUNT 4 // keep = last ENTITY_* + 1
+#define ENTITY_RAMP 4       // delivers items into the loading bay
+#define ENTITY_TYPE_COUNT 5 // keep = last ENTITY_* + 1
 
 #define DEMOLISH_ENTITY 0xFF // Special value for removing an entity
 
 #define ITEM_NONE 0
 #define ITEM_STONE 1
+#define ITEM_TYPE_COUNT 2 // keep = last ITEM_* + 1
 
 #define MAX_ITEM_SLOTS 2 // Max number of item slots per entity
 
@@ -78,6 +80,9 @@ extern Entity entities[MAX_ENTITIES];
 extern uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 
 void initEntities();
+// Whether an entity of `entityType` may be built on a map tile of `tileType` (MAP_*).
+bool canPlaceEntity(uint8_t tileType, uint8_t entityType);
+// Places the entity at (x, y), replacing what is there; does nothing if canPlaceEntity says no.
 void placeEntity(int x, int y, uint8_t entityType);
 void removeEntity(int x, int y);
 void actionEntity(uint8_t entityIndex);
