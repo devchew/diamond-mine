@@ -11,7 +11,8 @@
 #define MAP_COAL 5
 #define MAP_COPPER 6
 #define MAP_DIAMOND 7
-#define MAP_TILE_COUNT 8 // keep = last MAP_* + 1
+#define MAP_SILVER 8     // silver ore: crusher, then smelter
+#define MAP_TILE_COUNT 9 // keep = last MAP_* + 1
 
 // The loading bay: one sprite (SPR_LOADING_BAY) with its top-left cell at (LOADING_BAY_X, LOADING_BAY_Y);
 // its size in cells comes from the sprite. Its bottom row has docks in columns

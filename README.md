@@ -6,9 +6,9 @@ It starts from the official `Hello` example.
 ## How to play
 
 You bought a narrow but very long plot; you can only afford its first metres, and the diamonds lie at its far end.
-Drills mine the ore under them (coal, iron, copper, diamonds), belts carry it to a ramp of the loading bay at the top,
-and the bay sells everything it gets. Contracts pay a bonus; a smelter turns ore into bars worth more; the shop sells
-machines and the next rows of land. Selling the first diamond wins.
+Drills mine the ore under them (coal, iron, copper, silver, diamonds), belts carry it to a ramp of the loading bay at
+the top, and the bay sells everything it gets. Contracts pay a bonus; a smelter turns ore into bars worth more, and
+silver must go through a crusher first; the shop sells machines and the next rows of land. Selling the first diamond wins.
 
 | Button | In the game | In the shop / a message |
 |---|---|---|
@@ -24,7 +24,7 @@ something changes. It keeps the progress and the machines with their directions;
 *New game* at the bottom of the shop (A twice) starts over.
 
 The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items), `map/`, `entities/`
-(drill, conveyor, smelter, ramp) and `ui/` (cursor and hotbar, messages, shop).
+(drill, conveyor, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (cursor and hotbar, messages, shop).
 
 ## Prerequisites
 

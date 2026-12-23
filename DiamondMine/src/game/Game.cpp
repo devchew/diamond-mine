@@ -33,7 +33,10 @@ static const Contract CONTRACTS[] = {
      "CONTRACT DONE", "Bonus: $300!"},
     {ITEM_COPPER_BAR, 20, 500,
      "CONTRACT", "Wire makers need 20\ncopper bars, for $500.\nBuy more land to find\ncopper ore.",
-     "CONTRACT DONE", "Bonus: $500!\nNo more contracts. They\nsay the diamonds are at\nthe very end of your\nplot: go and get them!"},
+     "CONTRACT DONE", "Bonus: $500!"},
+    {ITEM_SILVER_BAR, 10, 800,
+     "CONTRACT", "A jeweller wants 10\nsilver bars, for $800.\nSilver ore lies further\non: CRUSH it, then smelt.",
+     "CONTRACT DONE", "Bonus: $800!\nNo more contracts. They\nsay the diamonds are at\nthe very end of your\nplot: go and get them!"},
 };
 #define CONTRACT_COUNT (sizeof(CONTRACTS) / sizeof(CONTRACTS[0]))
 #define CONTRACT_NONE 0xFF
@@ -74,6 +77,8 @@ static void discoverOre(bool announce) {
             }
             if (ore == ITEM_COPPER_ORE) {
                 dialogPush("NEW ORE", "Copper ore! Smelt it into\ncopper bars.");
+            } else if (ore == ITEM_SILVER_ORE) {
+                dialogPush("NEW ORE", "Silver ore! It must go\nthrough a CRUSHER, then a\nsmelter. The crusher is\nin the shop now.");
             } else if (ore == ITEM_DIAMOND) {
                 dialogPush("DIAMONDS!", "You found them at last!\nPut a drill on them and\ndeliver one to the bay.");
             } else {
@@ -245,6 +250,8 @@ bool entityUnlocked(uint8_t entityType) {
         return true;
     case ENTITY_SMELTER:
         return contractsDone >= 1;
+    case ENTITY_CRUSHER:
+        return oreSeen[ITEM_SILVER_ORE]; // when the first silver is on the player's land
     default:
         return false;
     }
@@ -258,6 +265,8 @@ uint16_t entityPrice(uint8_t entityType) {
         return 25;
     case ENTITY_SMELTER:
         return 60;
+    case ENTITY_CRUSHER:
+        return 80;
     default:
         return 0;
     }

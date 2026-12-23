@@ -16,11 +16,12 @@ static const uint8_t *const SPR_TILES[MAP_TILE_COUNT] = {
     SPR_DEPOSIT_COAL,    // MAP_COAL
     SPR_DEPOSIT_COPPER,  // MAP_COPPER
     SPR_DEPOSIT_DIAMOND, // MAP_DIAMOND
+    SPR_DEPOSIT_SILVER,  // MAP_SILVER
 };
 
 // The plot, top to bottom, one row of MAP_TILES_WIDTH a line. The loading bay's rows are left
 // empty here: initMap puts it in. Poorer ore near the top, the diamonds at the far end.
-//   . earth   s stone   c coal   i iron ore   p copper ore   d diamonds
+//   . earth   s stone   c coal   i iron ore   p copper ore   v silver ore   d diamonds
 static const char PLOT[MAP_MAX_HEIGHT][MAP_TILES_WIDTH + 1] = {
     "........", //  0 loading bay
     "........", //  1 loading bay (docks)
@@ -39,11 +40,11 @@ static const char PLOT[MAP_MAX_HEIGHT][MAP_TILES_WIDTH + 1] = {
     "..c...p.", // 14
     "s....i..", // 15
     ".p.s....", // 16
-    "...i..p.", // 17
+    "...i..v.", // 17   first silver
     ".s....s.", // 18
-    "..p.i...", // 19
-    ".i....s.", // 20
-    "...s..p.", // 21
+    "..v.i...", // 19
+    ".v....s.", // 20
+    "...s..v.", // 21
     ".d....s.", // 22
     "...d..d.", // 23
 };
@@ -68,6 +69,8 @@ static uint8_t plotTile(char c) {
         return MAP_COPPER;
     case 'd':
         return MAP_DIAMOND;
+    case 'v':
+        return MAP_SILVER;
     default:
         return MAP_EMPTY;
     }
@@ -194,6 +197,8 @@ const char *mapTileName(uint8_t tileType) {
         return "Copper ore";
     case MAP_DIAMOND:
         return "Diamonds";
+    case MAP_SILVER:
+        return "Silver ore";
     case MAP_BAY:
     case MAP_BAY_DOCK:
         return "Loading Bay";
@@ -212,6 +217,8 @@ uint8_t mapTileOre(uint8_t tileType) {
         return ITEM_COPPER_ORE;
     case MAP_DIAMOND:
         return ITEM_DIAMOND;
+    case MAP_SILVER:
+        return ITEM_SILVER_ORE;
     default:
         return ITEM_NONE;
     }

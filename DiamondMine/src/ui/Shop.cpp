@@ -7,12 +7,12 @@
 #include "../sprites/ui.h"
 
 // The rows of the shop, top to bottom.
-static const uint8_t SHOP_ENTITIES[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER};
+static const uint8_t SHOP_ENTITIES[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_CRUSHER};
 #define SHOP_ENTITY_COUNT (sizeof(SHOP_ENTITIES) / sizeof(SHOP_ENTITIES[0]))
 #define SHOP_ROWS (SHOP_ENTITY_COUNT + 2) // + land, + new game
 #define SHOP_ROW_LAND SHOP_ENTITY_COUNT
 #define SHOP_ROW_NEW_GAME (SHOP_ENTITY_COUNT + 1)
-#define SHOP_ROW_H 18
+#define SHOP_ROW_H 16 // 6 rows fit between the title and the bottom bar
 #define SHOP_TOP 16
 
 static bool open = false;
@@ -89,11 +89,11 @@ static void drawRow(uint8_t r) {
     gfx_roundRect(2, y, 124, SHOP_ROW_H - 2, 2, frame);
 
     if (r == SHOP_ROW_NEW_GAME) {
-        gfx_fillRect(6, y + 4, 8, 8, C_RED); // a red stop as the icon
-        gfx_rect(6, y + 4, 8, 8, C_WHITE);
+        gfx_fillRect(6, y + 3, 8, 8, C_RED); // a red stop as the icon
+        gfx_rect(6, y + 3, 8, 8, C_WHITE);
         bool sure = selected && confirmNewGame;
-        gfx_text(20, y + 8, sure ? "Sure? A again" : "New game", sure ? C_RED : C_WHITE);
-        gfx_text(20, y + 14, "start over, lose this mine", C_METAL);
+        gfx_text(20, y + 6, sure ? "Sure? A again" : "New game", sure ? C_RED : C_WHITE);
+        gfx_text(20, y + 12, "start over, lose this mine", C_METAL);
         return;
     }
 
@@ -101,10 +101,10 @@ static void drawRow(uint8_t r) {
     const char *name;
     uint16_t price;
     if (r == SHOP_ROW_LAND) {
-        gfx_fillRect(5, y + 3, 10, 10, C_EARTH); // a patch of earth behind a fence as the icon
-        gfx_hline(5, y + 5, 10, C_GOLD);
-        gfx_vline(7, y + 4, 4, C_GOLD);
-        gfx_vline(12, y + 4, 4, C_GOLD);
+        gfx_fillRect(5, y + 2, 10, 10, C_EARTH); // a patch of earth behind a fence as the icon
+        gfx_hline(5, y + 4, 10, C_GOLD);
+        gfx_vline(7, y + 3, 4, C_GOLD);
+        gfx_vline(12, y + 3, 4, C_GOLD);
         name = "Land +2 rows";
         price = landPrice();
         p = buf;
@@ -118,8 +118,8 @@ static void drawRow(uint8_t r) {
         }
     } else {
         uint8_t type = SHOP_ENTITIES[r];
-        static const uint8_t *const ICONS[] = {SPR_CONVEYOR, SPR_DRILL, SPR_SMELTER};
-        gfx_blit(ICONS[r], 6, y + 4, 8, 8, SPRITE_TRANSPARENT);
+        static const uint8_t *const ICONS[] = {SPR_CONVEYOR, SPR_DRILL, SPR_SMELTER, SPR_CRUSHER};
+        gfx_blit(ICONS[r], 6, y + 3, 8, 8, SPRITE_TRANSPARENT);
         name = entityName(type);
         price = entityPrice(type);
         p = fmtStr(buf, "have ");
@@ -127,15 +127,15 @@ static void drawRow(uint8_t r) {
     }
 
     if (!available) {
-        gfx_text(20, y + 8, "???", C_STONE);
-        gfx_text(20, y + 14, r == SHOP_ROW_LAND ? "sold out" : "locked", C_STONE);
+        gfx_text(20, y + 6, "???", C_STONE);
+        gfx_text(20, y + 12, r == SHOP_ROW_LAND ? "sold out" : "locked", C_STONE);
         return;
     }
-    gfx_text(20, y + 8, name, C_WHITE);
-    gfx_text(20, y + 14, buf, C_METAL);
+    gfx_text(20, y + 6, name, C_WHITE);
+    gfx_text(20, y + 12, buf, C_METAL);
     char pb[12];
     fmtMoney(pb, price);
-    gfx_text(122 - gfx_textWidth(pb), y + 11, pb, money >= price ? C_GOLD : C_RED);
+    gfx_text(122 - gfx_textWidth(pb), y + 9, pb, money >= price ? C_GOLD : C_RED);
 }
 
 void drawShop() {

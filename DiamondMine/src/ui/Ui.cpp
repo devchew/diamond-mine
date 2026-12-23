@@ -12,7 +12,7 @@ uint8_t cursorY = 3;
 uint8_t selectedHotbarPosition = 0;
 
 // The machines in the hotbar, left to right; a slot shows once its machine is unlocked.
-static const uint8_t HOTBAR[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER};
+static const uint8_t HOTBAR[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_CRUSHER};
 #define HOTBAR_SLOTS (sizeof(HOTBAR) / sizeof(HOTBAR[0]))
 #define HOTBAR_POSITION_DEMOLISH 6
 
@@ -22,7 +22,8 @@ static const uint8_t *const entityIcons[ENTITY_TYPE_COUNT] = {
     SPR_CONVEYOR,
     SPR_DRILL,
     SPR_SMELTER,
-    nullptr};    // ENTITY_RAMP: never in the hotbar
+    nullptr, // ENTITY_RAMP: never in the hotbar
+    SPR_CRUSHER};
 
 static void highlightCell(int x, int cellY) {
     // dashed rectangle around the map cell at (x, cellY)

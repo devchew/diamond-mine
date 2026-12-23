@@ -10,7 +10,8 @@
 #define ENTITY_DRILL 2
 #define ENTITY_SMELTER 3    // ore -> bars
 #define ENTITY_RAMP 4       // delivers items into the loading bay
-#define ENTITY_TYPE_COUNT 5 // keep = last ENTITY_* + 1
+#define ENTITY_CRUSHER 5    // crushes ore that must be crushed before smelting (silver)
+#define ENTITY_TYPE_COUNT 6 // keep = last ENTITY_* + 1
 
 #define DEMOLISH_ENTITY 0xFF // Special value for removing an entity
 

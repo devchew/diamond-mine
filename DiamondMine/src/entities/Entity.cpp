@@ -2,7 +2,7 @@
 #include "EntityConveyor.h"
 #include "EntityDrill.h"
 #include "EntityRamp.h"
-#include "EntitySmelter.h"
+#include "EntityProcessor.h"
 #include "../map/Map.h"
 
 // Behaviour per entity type, indexed by ENTITY_*. nullptr = no behaviour yet.
@@ -12,6 +12,7 @@ static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
     &entityDrillBehavior,    // ENTITY_DRILL
     &entitySmelterBehavior,  // ENTITY_SMELTER
     &entityRampBehavior,     // ENTITY_RAMP
+    &entityCrusherBehavior,  // ENTITY_CRUSHER
 };
 
 void entityDrawSprite(Entity &entity) {
@@ -78,6 +79,8 @@ const char *entityName(uint8_t entityType) {
         return "Smelter";
     case ENTITY_RAMP:
         return "Ramp";
+    case ENTITY_CRUSHER:
+        return "Crusher";
     default:
         return "Nothing";
     }

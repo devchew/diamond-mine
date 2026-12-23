@@ -9,7 +9,10 @@
 #define ITEM_IRON_BAR 4
 #define ITEM_COPPER_BAR 5
 #define ITEM_DIAMOND 6
-#define ITEM_TYPE_COUNT 7 // keep = last ITEM_* + 1
+#define ITEM_SILVER_ORE 7
+#define ITEM_CRUSHED_SILVER 8 // silver ore through a crusher, ready for the smelter
+#define ITEM_SILVER_BAR 9
+#define ITEM_TYPE_COUNT 10 // keep = last ITEM_* + 1
 
 // Size of every item sprite.
 #define ITEM_W 8
@@ -23,3 +26,5 @@ const char *itemName(uint8_t itemType);
 uint16_t itemPrice(uint8_t itemType);
 // What a smelter makes of it; ITEM_NONE if it cannot be smelted.
 uint8_t smeltResult(uint8_t itemType);
+// What a crusher makes of it; ITEM_NONE if it cannot be crushed.
+uint8_t crushResult(uint8_t itemType);

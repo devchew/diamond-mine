@@ -6,22 +6,29 @@
 
 // Our records among the ones of every game ever on the console; bump the version when SaveData changes.
 static const uint32_t SAVE_MAGIC = save::magic("DMIN");
-#define SAVE_VERSION 1
+#define SAVE_VERSION 2 // 2: machines as a list (the crusher did not fit 2 bits of type)
 
 // Autosave at most this often while something changes: each save wears the flash a little.
 #define AUTOSAVE_FRAMES (60 * 60) // 1 min at 60 FPS
 
 #define CELLS (MAP_TILES_WIDTH * MAP_MAX_HEIGHT)
+#define SAVED_MACHINES (MAX_ENTITIES - LOADING_BAY_DOCK_COUNT) // the ramps are not saved: initEntities puts them back
 
-// One cell in 4 bits: the entity type (ENTITY_NONE .. ENTITY_SMELTER) << 2 | its direction.
-// Ramps are not saved: initEntities puts them back.
+// A machine the player built: where and what.
+struct SavedMachine {
+    uint8_t cell;    // y * MAP_TILES_WIDTH + x
+    uint8_t typeDir; // ENTITY_* << 2 | direction
+};
+
 struct SaveData {
     GameState game;
-    uint8_t cells[CELLS / 2]; // cell i = x * MAP_MAX_HEIGHT + y; even i in the low nibble
     uint8_t cursorX, cursorY;
+    uint8_t machineCount;
+    SavedMachine machines[SAVED_MACHINES];
 };
 static_assert(sizeof(SaveData) <= save::MAX_DATA, "save data must fit one flash page");
-static_assert(ENTITY_SMELTER <= 3, "a saved entity type has 2 bits");
+static_assert(CELLS <= 256, "a saved cell is one byte");
+static_assert(ENTITY_TYPE_COUNT <= 64, "a saved entity type has 6 bits");
 
 static bool saveRequested = false;
 static uint16_t framesSinceSave = 0;
@@ -29,16 +36,12 @@ static uint16_t framesSinceSave = 0;
 static void saveNow() {
     SaveData d = {};
     gameGetState(d.game);
-    for (int x = 0; x < MAP_TILES_WIDTH; x++) {
-        for (int y = 0; y < MAP_MAX_HEIGHT; y++) {
-            Entity *e = getEntityAt(x, y);
-            if (!e || e->type == ENTITY_RAMP || e->type > 3) {
-                continue;
-            }
-            int i = x * MAP_MAX_HEIGHT + y;
-            uint8_t cell = (uint8_t)(e->type << 2 | (e->direction & 3));
-            d.cells[i / 2] |= (i & 1) ? cell << 4 : cell;
+    for (int i = 0; i < MAX_ENTITIES && d.machineCount < SAVED_MACHINES; i++) {
+        const Entity &e = entities[i];
+        if (e.type == ENTITY_NONE || e.type == ENTITY_RAMP) {
+            continue;
         }
+        d.machines[d.machineCount++] = {(uint8_t)(e.y * MAP_TILES_WIDTH + e.x), (uint8_t)(e.type << 2 | (e.direction & 3))};
     }
     d.cursorX = cursorX;
     d.cursorY = cursorY;
@@ -54,14 +57,12 @@ bool loadGame() {
         return false;
     }
     gameSetState(d.game);
-    for (int x = 0; x < MAP_TILES_WIDTH; x++) {
-        for (int y = 0; y < MAP_MAX_HEIGHT; y++) {
-            int i = x * MAP_MAX_HEIGHT + y;
-            uint8_t cell = (i & 1) ? d.cells[i / 2] >> 4 : d.cells[i / 2] & 0x0F;
-            uint8_t type = cell >> 2;
-            if (type != ENTITY_NONE && isRowOwned(y)) {
-                placeEntity(x, y, type, cell & 3);
-            }
+    for (int i = 0; i < d.machineCount && i < SAVED_MACHINES; i++) {
+        const SavedMachine &m = d.machines[i];
+        int x = m.cell % MAP_TILES_WIDTH, y = m.cell / MAP_TILES_WIDTH;
+        uint8_t type = m.typeDir >> 2;
+        if (type < ENTITY_TYPE_COUNT && type != ENTITY_RAMP && isRowOwned(y)) {
+            placeEntity(x, y, type, m.typeDir & 3);
         }
     }
     if (d.cursorX < MAP_TILES_WIDTH && isRowOwned(d.cursorY)) {
