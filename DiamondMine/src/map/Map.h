@@ -19,15 +19,16 @@
 
 extern uint8_t base_map[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 extern uint8_t currentMapHeight; // Current height of the map in cells
-extern uint8_t mapOffset;        // first visible map row (defined in Map.cpp)
+extern uint8_t mapOffset;        // first visible map row once scrolling ends (defined in Map.cpp)
+extern int16_t mapScrollY;       // scroll in pixels now: slides towards mapOffset * GRID_SIZE in updateMap
 
-// Map row y -> screen y in pixels, after scrolling by mapOffset. May be negative or below the map area.
+// Map row y -> screen y in pixels, after scrolling. May be negative or below the map area.
 inline int mapScreenY(int y) {
-    return (y - (int)mapOffset) * GRID_SIZE;
+    return y * GRID_SIZE - mapScrollY;
 }
-// Whether map row y is on screen.
+// Whether any part of map row y is on screen (while scrolling, that can be one row more than fits).
 inline bool isRowVisible(int y) {
-    return y >= mapOffset && y < mapOffset + MAP_TILES_HEIGHT_MAX_VISIBLE;
+    return y * GRID_SIZE + GRID_SIZE > mapScrollY && y * GRID_SIZE < mapScrollY + MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE;
 }
 // Rows kept visible between the cursor and the edge of the screen when scrolling.
 #define SCROLL_MARGIN 1
@@ -35,6 +36,7 @@ inline bool isRowVisible(int y) {
 void scrollToRow(uint8_t y);
 
 void initMap();
+void updateMap(); // once a frame: moves the view a step towards mapOffset
 void drawMap();
 
 // Tile at (x, y); MAP_EMPTY outside the map.

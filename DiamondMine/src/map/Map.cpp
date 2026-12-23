@@ -18,6 +18,10 @@ static const uint8_t *const SPR_TILES[MAP_TILE_COUNT] = {
 uint8_t base_map[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 uint8_t currentMapHeight = 16;
 uint8_t mapOffset = 0;
+int16_t mapScrollY = 0;
+
+// Each frame the view covers 1/SCROLL_EASE of the way left (at least 1 px): fast at first, then easing in.
+#define SCROLL_EASE 4
 
 void initMap() {
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
@@ -40,26 +44,43 @@ void initMap() {
 }
 
 static void drawLoadingBay() {
-    if (LOADING_BAY_Y + LOADING_BAY_H <= mapOffset || LOADING_BAY_Y >= mapOffset + MAP_TILES_HEIGHT_MAX_VISIBLE) {
+    if (!isRowVisible(LOADING_BAY_Y) && !isRowVisible(LOADING_BAY_Y + LOADING_BAY_H - 1)) {
         return; // off screen
     }
-    // May stick out above the screen or below the map area.
-    gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
     gfx_blit(SPR_LOADING_BAY, LOADING_BAY_X * GRID_SIZE, mapScreenY(LOADING_BAY_Y), SPR_LOADING_BAY_W, SPR_LOADING_BAY_H, -1);
-    gfx_resetClip();
+}
+
+void updateMap() {
+    int target = mapOffset * GRID_SIZE;
+    int diff = target - mapScrollY;
+    if (diff == 0) {
+        return;
+    }
+    int step = diff / SCROLL_EASE;
+    if (step == 0) {
+        step = diff > 0 ? 1 : -1;
+    }
+    mapScrollY += step;
 }
 
 void drawMap() {
-    // draw only the visible part 7 tile height
+    // Only the rows on screen; while scrolling the top and bottom ones are cut, so clip to the map area.
+    gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
+    int firstRow = mapScrollY / GRID_SIZE;
+    int lastRow = (mapScrollY + MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE - 1) / GRID_SIZE;
+    if (lastRow >= MAP_MAX_HEIGHT) {
+        lastRow = MAP_MAX_HEIGHT - 1;
+    }
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
-        for (int j = 0; j < MAP_TILES_HEIGHT_MAX_VISIBLE; j++) {
-            const uint8_t *sprite = SPR_TILES[base_map[i][j + mapOffset]];
+        for (int j = firstRow; j <= lastRow; j++) {
+            const uint8_t *sprite = SPR_TILES[base_map[i][j]];
             if (sprite) {
-                gfx_blit(sprite, i * GRID_SIZE, j * GRID_SIZE, GRID_SIZE, GRID_SIZE, -1);
+                gfx_blit(sprite, i * GRID_SIZE, mapScreenY(j), GRID_SIZE, GRID_SIZE, -1);
             }
         }
     }
     drawLoadingBay();
+    gfx_resetClip();
 }
 
 void scrollToRow(uint8_t y) {

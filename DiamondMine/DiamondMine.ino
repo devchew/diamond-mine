@@ -35,6 +35,7 @@ void loop() {
 
     updateUi();
     updateEntities();
+    updateMap();
     pal::tick();
 
     gfx_wait(); // the last frame has gone out: draw the next
