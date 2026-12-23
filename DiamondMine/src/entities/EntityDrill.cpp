@@ -1,4 +1,5 @@
 #include "EntityDrill.h"
+#include "../map/Map.h"
 #include "../sprites/drill.h"
 
 // itemSlots[0] is the output buffer: one item. While it is empty, its progress counts frames to the next item.
@@ -22,9 +23,9 @@ static void entityDrillInit(Entity &entity) {
 static void entityDrillUpdate(Entity &entity) {
     ItemSlot &out = entity.itemSlots[0];
     if (out.itemType == ITEM_NONE) {
-        // Not checking the ore under the drill yet: it always mines stone.
+        // Mines the ore under it (canPlaceEntity puts drills only on ore).
         if (++out.progress >= DRILL_TIME) {
-            out.itemType = ITEM_STONE;
+            out.itemType = mapTileOre(getTileAt(entity.x, entity.y));
             out.quantity = 1;
             out.progress = 0;
         }

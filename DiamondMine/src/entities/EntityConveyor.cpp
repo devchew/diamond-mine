@@ -68,10 +68,11 @@ static bool entityConveyorAccept(Entity &entity, uint8_t itemType, uint8_t fromS
     return true;
 }
 
-// True if the conveyor on side `side` of this one points into it.
+// True if the entity on side `side` of this one outputs into it: a conveyor pointing here, a drill or
+// a smelter facing here, any machine with an output on that side (its ioDirection), not only belts.
 static bool feedsFrom(const Entity &entity, uint8_t side) {
     Entity *n = getEntityAt(entity.x + DIR_DX[side], entity.y + DIR_DY[side]);
-    return n && n->type == ENTITY_CONVEYOR && n->direction == (side + 2) % 4;
+    return n && (n->ioDirection & IO_OUT((side + 2) % 4));
 }
 
 // Direction items come in: straight unless the only feeder is on one side.

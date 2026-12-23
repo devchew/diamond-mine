@@ -1,0 +1,161 @@
+#include "Shop.h"
+#include "../../config.h"
+#include "../game/Game.h"
+#include "../game/SaveGame.h"
+#include "../map/Map.h"
+#include "../sprites/icons.h"
+#include "../sprites/ui.h"
+
+// The rows of the shop, top to bottom.
+static const uint8_t SHOP_ENTITIES[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER};
+#define SHOP_ENTITY_COUNT (sizeof(SHOP_ENTITIES) / sizeof(SHOP_ENTITIES[0]))
+#define SHOP_ROWS (SHOP_ENTITY_COUNT + 2) // + land, + new game
+#define SHOP_ROW_LAND SHOP_ENTITY_COUNT
+#define SHOP_ROW_NEW_GAME (SHOP_ENTITY_COUNT + 1)
+#define SHOP_ROW_H 18
+#define SHOP_TOP 16
+
+static bool open = false;
+static uint8_t row = 0;
+static uint8_t flash = 0; // frames left of the "bought" / "can't" flash on the row
+static bool flashOk = false;
+static bool confirmNewGame = false; // A pressed once on "New game": the next A starts over
+
+bool shopOpen() {
+    return open;
+}
+
+void openShop() {
+    open = true;
+    flash = 0;
+    confirmNewGame = false;
+}
+
+static bool rowAvailable(uint8_t r) {
+    if (r == SHOP_ROW_NEW_GAME) {
+        return true;
+    }
+    return r == SHOP_ROW_LAND ? landForSale() : entityUnlocked(SHOP_ENTITIES[r]);
+}
+
+void updateShop() {
+    if (flash) {
+        flash--;
+    }
+    if (chgame.justPressed(B_BUTTON) || chgame.justPressed(START_BUTTON)) {
+        open = false;
+        requestSave(); // a good moment: what was bought is kept
+        return;
+    }
+    if (chgame.justPressed(UP_BUTTON | DOWN_BUTTON)) {
+        confirmNewGame = false;
+    }
+    if (chgame.justPressed(UP_BUTTON)) {
+        row = row > 0 ? row - 1 : SHOP_ROWS - 1;
+    }
+    if (chgame.justPressed(DOWN_BUTTON)) {
+        row = row < SHOP_ROWS - 1 ? row + 1 : 0;
+    }
+    if (chgame.justPressed(A_BUTTON)) {
+        if (row == SHOP_ROW_NEW_GAME) {
+            if (confirmNewGame) {
+                open = false;
+                newGame();
+            } else {
+                confirmNewGame = true;
+            }
+            return;
+        }
+        bool ok;
+        if (row == SHOP_ROW_LAND) {
+            ok = gameBuyLand();
+            if (ok) {
+                scrollToRow(currentMapHeight - 1); // show the new land when the shop closes
+            }
+        } else {
+            ok = gameBuyEntity(SHOP_ENTITIES[row]);
+        }
+        flash = 12;
+        flashOk = ok;
+    }
+}
+
+static void drawRow(uint8_t r) {
+    int y = SHOP_TOP + r * SHOP_ROW_H;
+    bool selected = r == row;
+    bool available = rowAvailable(r);
+    uint8_t frame = selected ? (flash ? (flashOk ? C_GREEN : C_RED) : C_GOLD) : C_STONE;
+    gfx_fillRoundRect(2, y, 124, SHOP_ROW_H - 2, 2, selected ? C_SLATE : C_BLACK);
+    gfx_roundRect(2, y, 124, SHOP_ROW_H - 2, 2, frame);
+
+    if (r == SHOP_ROW_NEW_GAME) {
+        gfx_fillRect(6, y + 4, 8, 8, C_RED); // a red stop as the icon
+        gfx_rect(6, y + 4, 8, 8, C_WHITE);
+        bool sure = selected && confirmNewGame;
+        gfx_text(20, y + 8, sure ? "Sure? A again" : "New game", sure ? C_RED : C_WHITE);
+        gfx_text(20, y + 14, "start over, lose this mine", C_METAL);
+        return;
+    }
+
+    char buf[24], *p;
+    const char *name;
+    uint16_t price;
+    if (r == SHOP_ROW_LAND) {
+        gfx_fillRect(5, y + 3, 10, 10, C_EARTH); // a patch of earth behind a fence as the icon
+        gfx_hline(5, y + 5, 10, C_GOLD);
+        gfx_vline(7, y + 4, 4, C_GOLD);
+        gfx_vline(12, y + 4, 4, C_GOLD);
+        name = "Land +2 rows";
+        price = landPrice();
+        p = buf;
+        if (landForSale()) {
+            p = fmtStr(p, "row ");
+            p = fmtInt(p, currentMapHeight + 1);
+            p = fmtStr(p, "-");
+            fmtInt(p, currentMapHeight + MAP_LAND_STEP);
+        } else {
+            fmtStr(p, "all yours");
+        }
+    } else {
+        uint8_t type = SHOP_ENTITIES[r];
+        static const uint8_t *const ICONS[] = {SPR_CONVEYOR, SPR_DRILL, SPR_CRUSHER};
+        gfx_blit(ICONS[r], 6, y + 4, 8, 8, SPRITE_TRANSPARENT);
+        name = entityName(type);
+        price = entityPrice(type);
+        p = fmtStr(buf, "have ");
+        fmtInt(p, stock[type]);
+    }
+
+    if (!available) {
+        gfx_text(20, y + 8, "???", C_STONE);
+        gfx_text(20, y + 14, r == SHOP_ROW_LAND ? "sold out" : "locked", C_STONE);
+        return;
+    }
+    gfx_text(20, y + 8, name, C_WHITE);
+    gfx_text(20, y + 14, buf, C_METAL);
+    char pb[12];
+    fmtMoney(pb, price);
+    gfx_text(122 - gfx_textWidth(pb), y + 11, pb, money >= price ? C_GOLD : C_RED);
+}
+
+void drawShop() {
+    if (!open) {
+        return;
+    }
+    gfx_fillRect(0, 0, 128, 128, C_DARK_BLUE);
+    gfx_fillRect(0, 0, 128, 11, C_DARK_EARTH);
+    gfx_text(4, 8, "SHOP", C_GOLD);
+    char buf[16];
+    fmtCash(buf, money);
+    gfx_text(124 - gfx_textWidth(buf), 8, buf, C_GOLD);
+
+    for (uint8_t r = 0; r < SHOP_ROWS; r++) {
+        drawRow(r);
+    }
+
+    gfx_fillRect(0, 116, 128, 12, C_STONE);
+    gfx_blit(SPR_BUTTON_A, 1, 117, SPR_BUTTON_A_W, SPR_BUTTON_A_H, SPRITE_TRANSPARENT);
+    gfx_text(20, 124, "Buy", C_WHITE);
+    gfx_blit(SPR_BUTTON_B, 46, 117, SPR_BUTTON_B_W, SPR_BUTTON_B_H, SPRITE_TRANSPARENT);
+    gfx_text(63, 124, "Close", C_WHITE);
+}

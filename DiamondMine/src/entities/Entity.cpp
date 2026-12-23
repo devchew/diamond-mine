@@ -1,8 +1,8 @@
 #include "Entity.h"
 #include "EntityConveyor.h"
-#include "EntityCrusher.h"
 #include "EntityDrill.h"
 #include "EntityRamp.h"
+#include "EntitySmelter.h"
 #include "../map/Map.h"
 
 // Behaviour per entity type, indexed by ENTITY_*. nullptr = no behaviour yet.
@@ -10,7 +10,7 @@ static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
     nullptr,                 // ENTITY_NONE
     &entityConveyorBehavior, // ENTITY_CONVEYOR
     &entityDrillBehavior,    // ENTITY_DRILL
-    &entityCrusherBehavior,  // ENTITY_CRUSHER
+    &entitySmelterBehavior,  // ENTITY_SMELTER
     &entityRampBehavior,     // ENTITY_RAMP
 };
 
@@ -24,6 +24,9 @@ uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 uint8_t lastPlacedEntityIndex = ENTITY_MAP_NONE; // Keep track of the last placed entity index
 
 void initEntities() {
+    for (int i = 0; i < MAX_ENTITIES; i++) {
+        entities[i] = Entity{}; // also on a new game: no machine of the last one stays
+    }
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
         for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
             entitiesMap[i][j] = ENTITY_MAP_NONE; // No entity
@@ -56,18 +59,41 @@ bool canPlaceEntity(uint8_t tileType, uint8_t entityType) {
     if (entityType == ENTITY_RAMP) {
         return tileType == MAP_BAY_DOCK; // ramps go only on the bay's docks (placed by initEntities)
     }
-    return tileType != MAP_BAY && tileType != MAP_BAY_DOCK; // nothing else on the loading bay
+    if (tileType == MAP_BAY || tileType == MAP_BAY_DOCK) {
+        return false; // nothing else on the loading bay
+    }
+    if (entityType == ENTITY_DRILL) {
+        return mapTileOre(tileType) != ITEM_NONE; // a drill needs ore under it
+    }
+    return true;
 }
 
-void placeEntity(int x, int y, uint8_t entityType) {
+const char *entityName(uint8_t entityType) {
+    switch (entityType) {
+    case ENTITY_CONVEYOR:
+        return "Conveyor";
+    case ENTITY_DRILL:
+        return "Drill";
+    case ENTITY_SMELTER:
+        return "Smelter";
+    case ENTITY_RAMP:
+        return "Ramp";
+    default:
+        return "Nothing";
+    }
+}
+
+bool placeEntity(int x, int y, uint8_t entityType, uint8_t direction) {
     if (x >= 0 && x < MAP_TILES_WIDTH && y >= 0 && y < MAP_MAX_HEIGHT && canPlaceEntity(getTileAt(x, y), entityType)) {
         removeEntity(x, y); // Remove any existing entity at this position
         uint8_t firstFreeEntityIndex = getFirstFreeEntityIndex();
         if (firstFreeEntityIndex == MAX_ENTITIES) {
             // No free entity slot available
-            return;
+            return false;
         }
-        uint8_t direction = lastPlacedEntityIndex != ENTITY_MAP_NONE ? entities[lastPlacedEntityIndex].direction : 1; // Use the direction of the last placed entity or default to 1 (right)
+        if (direction == DIRECTION_FROM_LAST) { // the way the last placed entity faces, or right
+            direction = lastPlacedEntityIndex != ENTITY_MAP_NONE ? entities[lastPlacedEntityIndex].direction : 1;
+        }
         entities[firstFreeEntityIndex] = Entity{};                                                                    // drop items and IO left by the slot's previous entity
         entities[firstFreeEntityIndex].type = entityType;
         entities[firstFreeEntityIndex].x = x;
@@ -82,7 +108,9 @@ void placeEntity(int x, int y, uint8_t entityType) {
 
         entitiesMap[x][y] = firstFreeEntityIndex;
         lastPlacedEntityIndex = firstFreeEntityIndex;
+        return true;
     }
+    return false;
 }
 
 void removeEntity(int x, int y) {

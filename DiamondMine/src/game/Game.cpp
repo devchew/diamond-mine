@@ -1,0 +1,315 @@
+#include "Game.h"
+#include "../map/Map.h"
+#include "../ui/Dialog.h"
+
+int32_t money = 0;
+uint8_t stock[ENTITY_TYPE_COUNT];
+bool shopUnlocked = false;
+bool gameDirty = false;
+
+#define START_CONVEYORS 12
+#define START_DRILLS 1
+#define SHOP_OPEN_MONEY 25  // the shop opens when this much is in the bank
+#define CONTRACT_OFFER_AT 5 // coal sold before the first contract is offered
+
+// ---- Contracts: one after another; finishing one pays its bonus and offers the next. ----
+
+struct Contract {
+    uint8_t item;
+    uint16_t amount;
+    uint16_t bonus;
+    const char *offerTitle;
+    const char *offer;
+    const char *doneTitle;
+    const char *done;
+};
+
+static const Contract CONTRACTS[] = {
+    {ITEM_COAL, 100, 150,
+     "CONTRACT", "A power plant needs\n100 coal. Deliver it and\nget a $150 bonus.",
+     "CONTRACT DONE", "Bonus: $150!\nThe SMELTER is in the\nshop now: it makes bars,\nworth much more than ore."},
+    {ITEM_IRON_BAR, 20, 300,
+     "CONTRACT", "A factory wants 20 iron\nbars, for $300. Feed iron\nore into the back of a\nSMELTER.",
+     "CONTRACT DONE", "Bonus: $300!"},
+    {ITEM_COPPER_BAR, 20, 500,
+     "CONTRACT", "Wire makers need 20\ncopper bars, for $500.\nBuy more land to find\ncopper ore.",
+     "CONTRACT DONE", "Bonus: $500!\nNo more contracts. They\nsay the diamonds are at\nthe very end of your\nplot: go and get them!"},
+};
+#define CONTRACT_COUNT (sizeof(CONTRACTS) / sizeof(CONTRACTS[0]))
+#define CONTRACT_NONE 0xFF
+
+static uint8_t contract = CONTRACT_NONE; // index into CONTRACTS, CONTRACT_NONE before the first and after the last
+static uint8_t contractsDone = 0;
+static uint16_t contractProgress = 0;
+
+// ---- Story: the steps that wait for something to happen. ----
+
+enum StoryStep : uint8_t {
+    STEP_FIRST_SALE,     // waiting for the first item sold
+    STEP_CONTRACT_OFFER, // waiting for a little coal before offering the first contract
+    STEP_FREE_PLAY,      // contracts and land from here on
+};
+static StoryStep step = STEP_FIRST_SALE;
+static uint16_t delivered[ITEM_TYPE_COUNT]; // items sold, all time
+static bool oreSeen[ITEM_TYPE_COUNT];       // ore of each kind on land the player owns
+static bool won = false;                    // a diamond has been sold: the goal of the game
+
+static void startContract(uint8_t index) {
+    contract = index;
+    contractProgress = 0;
+    dialogPush(CONTRACTS[index].offerTitle, CONTRACTS[index].offer);
+}
+
+// The kinds of ore on the land owned so far; a new one gets a message.
+static void discoverOre(bool announce) {
+    for (int y = 0; y < currentMapHeight; y++) {
+        for (int x = 0; x < MAP_TILES_WIDTH; x++) {
+            uint8_t ore = mapTileOre(getTileAt(x, y));
+            if (ore == ITEM_NONE || oreSeen[ore]) {
+                continue;
+            }
+            oreSeen[ore] = true;
+            if (!announce) {
+                continue;
+            }
+            if (ore == ITEM_COPPER_ORE) {
+                dialogPush("NEW ORE", "Copper ore! Smelt it into\ncopper bars.");
+            } else if (ore == ITEM_DIAMOND) {
+                dialogPush("DIAMONDS!", "You found them at last!\nPut a drill on them and\ndeliver one to the bay.");
+            } else {
+                dialogPush("NEW ORE", itemName(ore));
+            }
+        }
+    }
+}
+
+void initGame() {
+    money = 0;
+    for (int i = 0; i < ENTITY_TYPE_COUNT; i++) {
+        stock[i] = 0;
+    }
+    stock[ENTITY_CONVEYOR] = START_CONVEYORS;
+    stock[ENTITY_DRILL] = START_DRILLS;
+    shopUnlocked = false;
+    contract = CONTRACT_NONE;
+    contractsDone = 0;
+    contractProgress = 0;
+    step = STEP_FIRST_SALE;
+    for (int i = 0; i < ITEM_TYPE_COUNT; i++) {
+        delivered[i] = 0;
+        oreSeen[i] = false;
+    }
+    won = false;
+    discoverOre(false);
+
+    dialogPush("DIAMOND MINE", "You are an engineer and\nyou have just bought a\nplot of land: narrow, but\nvery, very long.");
+    dialogPush("DIAMOND MINE", "You can only afford the\nfirst few metres of it.\nBut somewhere at its far\nend lie DIAMONDS.");
+    dialogPush("FIRST STEPS", "Put the DRILL on coal,\nfacing a ramp (orange) of\nthe loading bay. BELTS\ncarry what it mines. The\nbay sells it all.");
+    dialogPush("CONTROLS", "D-pad: move   A: build\nB: rotate\nSELECT: pick the machine");
+}
+
+void gameGetState(GameState &s) {
+    s.money = money;
+    for (int i = 0; i < ITEM_TYPE_COUNT; i++) {
+        s.delivered[i] = delivered[i];
+    }
+    s.contractProgress = contractProgress;
+    for (int i = 0; i < ENTITY_TYPE_COUNT; i++) {
+        s.stock[i] = stock[i];
+    }
+    s.contract = contract;
+    s.contractsDone = contractsDone;
+    s.step = step;
+    s.mapHeight = currentMapHeight;
+    s.flags = (shopUnlocked ? GAME_FLAG_SHOP : 0) | (won ? GAME_FLAG_WON : 0);
+}
+
+void gameSetState(const GameState &s) {
+    money = s.money;
+    for (int i = 0; i < ITEM_TYPE_COUNT; i++) {
+        delivered[i] = s.delivered[i];
+        oreSeen[i] = false;
+    }
+    contractProgress = s.contractProgress;
+    for (int i = 0; i < ENTITY_TYPE_COUNT; i++) {
+        stock[i] = s.stock[i];
+    }
+    contract = s.contract < CONTRACT_COUNT ? s.contract : CONTRACT_NONE;
+    contractsDone = s.contractsDone;
+    step = s.step <= STEP_FREE_PLAY ? (StoryStep)s.step : STEP_FREE_PLAY;
+    currentMapHeight = s.mapHeight >= MAP_START_HEIGHT && s.mapHeight <= MAP_MAX_HEIGHT ? s.mapHeight : MAP_START_HEIGHT;
+    shopUnlocked = s.flags & GAME_FLAG_SHOP;
+    won = s.flags & GAME_FLAG_WON;
+    discoverOre(false); // ore on the land already bought is no news
+    gameDirty = false;
+}
+
+void updateGame() {
+    if (step == STEP_FIRST_SALE) {
+        for (int i = 1; i < ITEM_TYPE_COUNT; i++) {
+            if (delivered[i]) {
+                dialogPush("SOLD!", "Your first load is sold.\nKeep it coming: every\nitem pays.");
+                step = STEP_CONTRACT_OFFER;
+                break;
+            }
+        }
+    } else if (step == STEP_CONTRACT_OFFER && delivered[ITEM_COAL] >= CONTRACT_OFFER_AT) {
+        startContract(0);
+        step = STEP_FREE_PLAY;
+    }
+
+    if (!shopUnlocked && money >= SHOP_OPEN_MONEY) {
+        shopUnlocked = true;
+        dialogPush("SHOP OPEN", "Money in the bank! Press\nSTART to buy belts,\ndrills and more land.");
+    }
+
+    if (!won && delivered[ITEM_DIAMOND]) {
+        won = true;
+        dialogPush("YOU ARE RICH!", "Your first diamond is\nsold: the mine is made.\nThanks for playing!\nKeep mining if you like.");
+    }
+
+    if (contract != CONTRACT_NONE && contractProgress >= CONTRACTS[contract].amount) {
+        const Contract &c = CONTRACTS[contract];
+        money += c.bonus;
+        dialogPush(c.doneTitle, c.done);
+        contractsDone++;
+        if (contract + 1u < CONTRACT_COUNT) {
+            startContract(contract + 1);
+        } else {
+            contract = CONTRACT_NONE;
+        }
+    }
+}
+
+void gameDeliver(uint8_t itemType) {
+    if (itemType == ITEM_NONE || itemType >= ITEM_TYPE_COUNT) {
+        return;
+    }
+    money += itemPrice(itemType);
+    gameDirty = true;
+    if (delivered[itemType] < UINT16_MAX) {
+        delivered[itemType]++;
+    }
+    if (contract != CONTRACT_NONE && CONTRACTS[contract].item == itemType) {
+        contractProgress++;
+    }
+}
+
+bool gameBuild(int x, int y, uint8_t entityType) {
+    if (!isRowOwned(y) || entityType == ENTITY_NONE) {
+        return false;
+    }
+    Entity *old = getEntityAt(x, y);
+    if (old && old->type == entityType) {
+        return false; // already there
+    }
+    if (stock[entityType] == 0) {
+        dialogToast(shopUnlocked ? "None left: buy in the shop" : "None left");
+        return false;
+    }
+    uint8_t tile = getTileAt(x, y);
+    if (!canPlaceEntity(tile, entityType)) {
+        if (entityType == ENTITY_DRILL && tile != MAP_BAY && tile != MAP_BAY_DOCK) {
+            dialogToast("A drill needs ore under it");
+        }
+        return false;
+    }
+    uint8_t oldType = old ? old->type : ENTITY_NONE;
+    if (!placeEntity(x, y, entityType)) {
+        return false;
+    }
+    stock[entityType]--;
+    gameDirty = true;
+    if (oldType != ENTITY_NONE && stock[oldType] < UINT8_MAX) {
+        stock[oldType]++;
+    }
+    return true;
+}
+
+void gameDemolish(int x, int y) {
+    Entity *e = getEntityAt(x, y);
+    if (!e || e->type == ENTITY_RAMP) {
+        return;
+    }
+    if (stock[e->type] < UINT8_MAX) {
+        stock[e->type]++;
+    }
+    removeEntity(x, y);
+    gameDirty = true;
+}
+
+bool entityUnlocked(uint8_t entityType) {
+    switch (entityType) {
+    case ENTITY_CONVEYOR:
+    case ENTITY_DRILL:
+        return true;
+    case ENTITY_SMELTER:
+        return contractsDone >= 1;
+    default:
+        return false;
+    }
+}
+
+uint16_t entityPrice(uint8_t entityType) {
+    switch (entityType) {
+    case ENTITY_CONVEYOR:
+        return 3;
+    case ENTITY_DRILL:
+        return 25;
+    case ENTITY_SMELTER:
+        return 60;
+    default:
+        return 0;
+    }
+}
+
+bool gameBuyEntity(uint8_t entityType) {
+    uint16_t price = entityPrice(entityType);
+    if (!entityUnlocked(entityType) || money < price || stock[entityType] == UINT8_MAX) {
+        return false;
+    }
+    money -= price;
+    stock[entityType]++;
+    gameDirty = true;
+    return true;
+}
+
+// Price of each land purchase, in order: the plot gets dearer the further it goes.
+static const uint16_t LAND_PRICES[] = {40, 80, 120, 180, 250, 350, 450, 600, 800};
+#define LAND_PRICE_COUNT (sizeof(LAND_PRICES) / sizeof(LAND_PRICES[0]))
+
+bool landForSale() {
+    return currentMapHeight < MAP_MAX_HEIGHT;
+}
+
+uint16_t landPrice() {
+    unsigned bought = (currentMapHeight - MAP_START_HEIGHT) / MAP_LAND_STEP;
+    return LAND_PRICES[bought < LAND_PRICE_COUNT ? bought : LAND_PRICE_COUNT - 1];
+}
+
+bool gameBuyLand() {
+    if (!landForSale() || money < landPrice()) {
+        return false;
+    }
+    money -= landPrice();
+    gameDirty = true;
+    currentMapHeight = currentMapHeight + MAP_LAND_STEP > MAP_MAX_HEIGHT ? MAP_MAX_HEIGHT : currentMapHeight + MAP_LAND_STEP;
+    discoverOre(true);
+    return true;
+}
+
+bool contractActive() {
+    return contract != CONTRACT_NONE;
+}
+
+uint8_t contractItem() {
+    return contractActive() ? CONTRACTS[contract].item : ITEM_NONE;
+}
+
+uint16_t contractDelivered() {
+    return contractProgress;
+}
+
+uint16_t contractAmount() {
+    return contractActive() ? CONTRACTS[contract].amount : 0;
+}

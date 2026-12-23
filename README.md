@@ -3,6 +3,28 @@
 A game for the [CHGame](https://github.com/bateske/CHGame) handheld (CH32X035 RISC-V, 128x128 LCD).
 It starts from the official `Hello` example.
 
+## How to play
+
+You bought a narrow but very long plot; you can only afford its first metres, and the diamonds lie at its far end.
+Drills mine the ore under them (coal, iron, copper, diamonds), belts carry it to a ramp of the loading bay at the top,
+and the bay sells everything it gets. Contracts pay a bonus; a smelter turns ore into bars worth more; the shop sells
+machines and the next rows of land. Selling the first diamond wins.
+
+| Button | In the game | In the shop / a message |
+|---|---|---|
+| D-pad | move the cursor | pick a row |
+| A | build the selected machine (or remove, on the REM slot) | buy / next |
+| B | rotate the machine under the cursor | close the shop |
+| SELECT | next machine in the hotbar | |
+| START | open the shop (after the first money) | close the shop |
+
+The game saves itself in flash (`save::` of CHGame, magic `DMIN`): when the shop closes, and once a minute while
+something changes. It keeps the progress and the machines with their directions; items on belts start empty.
+*New game* at the bottom of the shop (A twice) starts over.
+
+The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items), `map/`, `entities/`
+(drill, conveyor, smelter, ramp) and `ui/` (cursor and hotbar, messages, shop).
+
 ## Prerequisites
 
 - Arduino IDE 2.x (its bundled `arduino-cli` is used), or `arduino-cli` on PATH (`brew install arduino-cli` on macOS)

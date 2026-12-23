@@ -11,5 +11,6 @@ extern uint8_t cursorY;
 extern uint8_t selectedHotbarPosition;
 
 void initUi();
-void updateUi(); // reads buttons: cursor, placing / removing entities, entity choice
-void drawUi();   // drawn last, over the map and entities: cursor and bottom bar
+void updateUi(); // reads buttons: cursor, placing / removing entities, entity choice; or the open dialog / shop
+bool uiPaused(); // a dialog or the shop is open: the game waits
+void drawUi();   // drawn last, over the map and entities: cursor, money, bottom bar, dialog, shop

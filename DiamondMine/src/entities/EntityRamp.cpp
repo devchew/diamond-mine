@@ -1,9 +1,10 @@
 #include "EntityRamp.h"
+#include "../game/Game.h"
 #include "../sprites/loading_bay.h"
 
 // A ramp stands on a dock of the loading bay (MAP_BAY_DOCK, see canPlaceEntity) and takes items
 // from below, e.g. from a belt pointing up. Whatever it takes goes straight into the bay,
-// with no limit, so a ramp never blocks.
+// with no limit, so a ramp never blocks, and is sold there (gameDeliver).
 
 uint16_t loadingBayItems[ITEM_TYPE_COUNT];
 
@@ -21,6 +22,7 @@ static bool entityRampAccept(Entity &entity, uint8_t itemType, uint8_t fromSide)
     if (loadingBayItems[itemType] < UINT16_MAX) {
         loadingBayItems[itemType]++;
     }
+    gameDeliver(itemType);
     return true;
 }
 

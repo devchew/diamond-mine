@@ -1,21 +1,18 @@
 #pragma once
 #include <stdint.h>
 #include "../../config.h"
+#include "../game/Items.h"
 
 #define MAX_ENTITIES 64
 
 #define ENTITY_NONE 0
 #define ENTITY_CONVEYOR 1
 #define ENTITY_DRILL 2
-#define ENTITY_CRUSHER 3
+#define ENTITY_SMELTER 3    // ore -> bars (drawn with the crusher sprites for now)
 #define ENTITY_RAMP 4       // delivers items into the loading bay
 #define ENTITY_TYPE_COUNT 5 // keep = last ENTITY_* + 1
 
 #define DEMOLISH_ENTITY 0xFF // Special value for removing an entity
-
-#define ITEM_NONE 0
-#define ITEM_STONE 1
-#define ITEM_TYPE_COUNT 2 // keep = last ITEM_* + 1
 
 #define MAX_ITEM_SLOTS 2 // Max number of item slots per entity
 
@@ -82,8 +79,11 @@ extern uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 void initEntities();
 // Whether an entity of `entityType` may be built on a map tile of `tileType` (MAP_*).
 bool canPlaceEntity(uint8_t tileType, uint8_t entityType);
-// Places the entity at (x, y), replacing what is there; does nothing if canPlaceEntity says no.
-void placeEntity(int x, int y, uint8_t entityType);
+const char *entityName(uint8_t entityType);
+// Places the entity at (x, y), replacing what is there; false (and nothing done) if canPlaceEntity says no.
+// It faces `direction` (0 up .. 3 left), or by default the way the last placed entity faced.
+#define DIRECTION_FROM_LAST 0xFF
+bool placeEntity(int x, int y, uint8_t entityType, uint8_t direction = DIRECTION_FROM_LAST);
 void removeEntity(int x, int y);
 void actionEntity(uint8_t entityIndex);
 Entity *getEntityAt(int x, int y);

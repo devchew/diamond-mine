@@ -8,32 +8,80 @@
 
 // Sprite per tile type, indexed by MAP_*.
 static const uint8_t *const SPR_TILES[MAP_TILE_COUNT] = {
-    SPR_EMPTY, // MAP_EMPTY
-    SPR_STONE, // MAP_STONE
-    SPR_IRON,  // MAP_IRON
-    nullptr,   // MAP_BAY: drawn as one sprite, see drawLoadingBay
-    nullptr,   // MAP_BAY_DOCK
+    SPR_EMPTY,           // MAP_EMPTY
+    SPR_STONE,           // MAP_STONE
+    SPR_IRON,            // MAP_IRON
+    nullptr,             // MAP_BAY: drawn as one sprite, see drawLoadingBay
+    nullptr,             // MAP_BAY_DOCK
+    SPR_DEPOSIT_COAL,    // MAP_COAL
+    SPR_DEPOSIT_COPPER,  // MAP_COPPER
+    SPR_DEPOSIT_DIAMOND, // MAP_DIAMOND
+};
+
+// The plot, top to bottom, one row of MAP_TILES_WIDTH a line. The loading bay's rows are left
+// empty here: initMap puts it in. Poorer ore near the top, the diamonds at the far end.
+//   . earth   s stone   c coal   i iron ore   p copper ore   d diamonds
+static const char PLOT[MAP_MAX_HEIGHT][MAP_TILES_WIDTH + 1] = {
+    "........", //  0 loading bay
+    "........", //  1 loading bay (docks)
+    "........", //  2
+    ".c....c.", //  3
+    "......s.", //  4
+    "..c..i..", //  5   end of the starting plot (MAP_START_HEIGHT)
+    ".s....c.", //  6
+    ".i.....p", //  7   first copper
+    "....i...", //  8
+    ".p....s.", //  9
+    "..s.p...", // 10
+    ".i....i.", // 11
+    "....s...", // 12
+    ".p..i..s", // 13
+    "..c...p.", // 14
+    "s....i..", // 15
+    ".p.s....", // 16
+    "...i..p.", // 17
+    ".s....s.", // 18
+    "..p.i...", // 19
+    ".i....s.", // 20
+    "...s..p.", // 21
+    ".d....s.", // 22
+    "...d..d.", // 23
 };
 
 uint8_t base_map[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
-uint8_t currentMapHeight = 16;
+uint8_t currentMapHeight = MAP_START_HEIGHT;
 uint8_t mapOffset = 0;
 int16_t mapScrollY = 0;
 
 // Each frame the view covers 1/SCROLL_EASE of the way left (at least 1 px): fast at first, then easing in.
 #define SCROLL_EASE 4
 
+static uint8_t plotTile(char c) {
+    switch (c) {
+    case 's':
+        return MAP_STONE;
+    case 'c':
+        return MAP_COAL;
+    case 'i':
+        return MAP_IRON;
+    case 'p':
+        return MAP_COPPER;
+    case 'd':
+        return MAP_DIAMOND;
+    default:
+        return MAP_EMPTY;
+    }
+}
+
 void initMap() {
+    currentMapHeight = MAP_START_HEIGHT;
+    mapOffset = 0;
+    mapScrollY = 0;
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
         for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
-            base_map[i][j] = MAP_EMPTY;
+            base_map[i][j] = plotTile(PLOT[j][i]);
         }
     }
-    // Place some stones and iron randomly
-    base_map[3][3] = MAP_STONE;
-    base_map[5][5] = MAP_IRON;
-    base_map[7][2] = MAP_STONE;
-    base_map[3][10] = MAP_IRON;
 
     for (int i = 0; i < LOADING_BAY_W; i++) {
         for (int j = 0; j < LOADING_BAY_H; j++) {
@@ -63,6 +111,25 @@ void updateMap() {
     mapScrollY += step;
 }
 
+// Land not bought yet: plain earth (its ore stays hidden), darkened, with a fence on its top edge.
+static void drawLockedRow(int j) {
+    int y = mapScreenY(j);
+    for (int i = 0; i < MAP_TILES_WIDTH; i++) {
+        gfx_blit(SPR_EMPTY, i * GRID_SIZE, y, GRID_SIZE, GRID_SIZE, -1);
+    }
+    gfx_dither(0, y, MAP_TILES_WIDTH * GRID_SIZE, GRID_SIZE, C_SLATE, 0);
+    if (j == currentMapHeight) {
+        for (int x = 0; x < MAP_TILES_WIDTH * GRID_SIZE; x += 4) {
+            gfx_hline(x, y, 2, C_GOLD); // the fence
+        }
+        const char *sign = "LAND FOR SALE";
+        int w = gfx_textWidth(sign);
+        int sx = (MAP_TILES_WIDTH * GRID_SIZE - w) / 2;
+        gfx_fillRect(sx - 2, y + 4, w + 4, 9, C_DARK_EARTH);
+        gfx_text(sx, y + 10, sign, C_GOLD);
+    }
+}
+
 void drawMap() {
     // Only the rows on screen; while scrolling the top and bottom ones are cut, so clip to the map area.
     gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
@@ -71,8 +138,12 @@ void drawMap() {
     if (lastRow >= MAP_MAX_HEIGHT) {
         lastRow = MAP_MAX_HEIGHT - 1;
     }
-    for (int i = 0; i < MAP_TILES_WIDTH; i++) {
-        for (int j = firstRow; j <= lastRow; j++) {
+    for (int j = firstRow; j <= lastRow; j++) {
+        if (!isRowOwned(j)) {
+            drawLockedRow(j);
+            continue;
+        }
+        for (int i = 0; i < MAP_TILES_WIDTH; i++) {
             const uint8_t *sprite = SPR_TILES[base_map[i][j]];
             if (sprite) {
                 gfx_blit(sprite, i * GRID_SIZE, mapScreenY(j), GRID_SIZE, GRID_SIZE, -1);
@@ -87,11 +158,12 @@ void scrollToRow(uint8_t y) {
     int offset = mapOffset;
     if (y < offset + SCROLL_MARGIN) {
         offset = y - SCROLL_MARGIN;
-    } else if (y >= offset + MAP_TILES_HEIGHT_MAX_VISIBLE - SCROLL_MARGIN) {
-        offset = y - MAP_TILES_HEIGHT_MAX_VISIBLE + SCROLL_MARGIN + 1;
+    } else if (y >= offset + MAP_ROWS_ON_SCREEN - SCROLL_MARGIN) {
+        offset = y - MAP_ROWS_ON_SCREEN + SCROLL_MARGIN + 1;
     }
-    // Never past the top or the bottom of the map: at its edges the margin disappears.
-    int maxOffset = currentMapHeight - MAP_TILES_HEIGHT_MAX_VISIBLE;
+    // Never past the top, nor more than one row (the land for sale) past the plot: at its edges the margin disappears.
+    int bottom = currentMapHeight < MAP_MAX_HEIGHT ? currentMapHeight + 1 : MAP_MAX_HEIGHT;
+    int maxOffset = bottom - MAP_ROWS_ON_SCREEN;
     if (offset > maxOffset) {
         offset = maxOffset;
     }
@@ -108,31 +180,39 @@ uint8_t getTileAt(int x, int y) {
     return MAP_EMPTY;
 }
 
-uint8_t mapTileColor(uint8_t tileType) {
-    switch (tileType) {
-    case MAP_EMPTY:
-        return FELT; // Color for empty space
-    case MAP_STONE:
-        return NAVY; // Color for stone
-    case MAP_IRON:
-        return SILVER; // Color for iron
-    default:
-        return FELT; // Default color
-    }
-}
-
 const char *mapTileName(uint8_t tileType) {
     switch (tileType) {
     case MAP_EMPTY:
-        return "Empty";
+        return "Earth";
     case MAP_STONE:
         return "Stone";
     case MAP_IRON:
-        return "Iron";
+        return "Iron ore";
+    case MAP_COAL:
+        return "Coal";
+    case MAP_COPPER:
+        return "Copper ore";
+    case MAP_DIAMOND:
+        return "Diamonds";
     case MAP_BAY:
     case MAP_BAY_DOCK:
         return "Loading Bay";
     default:
         return "Unknown";
+    }
+}
+
+uint8_t mapTileOre(uint8_t tileType) {
+    switch (tileType) {
+    case MAP_COAL:
+        return ITEM_COAL;
+    case MAP_IRON:
+        return ITEM_IRON_ORE;
+    case MAP_COPPER:
+        return ITEM_COPPER_ORE;
+    case MAP_DIAMOND:
+        return ITEM_DIAMOND;
+    default:
+        return ITEM_NONE;
     }
 }
