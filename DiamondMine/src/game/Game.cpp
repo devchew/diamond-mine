@@ -326,9 +326,9 @@ bool gameBlast(int x, int y) {
     return true;
 }
 
-// Price of each land purchase, in order: the plot gets dearer the further it goes. The first one should
-// take a while (the coal contract's bonus helps), not come with the first few coal.
-static const uint16_t LAND_PRICES[] = {200, 300, 400, 500, 650, 800, 1000, 1250, 1500};
+// Price of each land purchase, in order: $400, then each one half as dear again (x1.5), to the nearest $50.
+// The first one takes a while, not the first few coal; the far end of the plot takes real work.
+static const uint16_t LAND_PRICES[] = {400, 600, 900, 1350, 2050, 3050, 4550, 6850, 10250};
 #define LAND_PRICE_COUNT (sizeof(LAND_PRICES) / sizeof(LAND_PRICES[0]))
 
 bool landForSale() {
