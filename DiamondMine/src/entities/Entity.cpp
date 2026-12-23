@@ -126,6 +126,17 @@ void removeEntity(int x, int y) {
     entitiesMap[x][y] = ENTITY_MAP_NONE;
 }
 
+void setEntityDirection(Entity &entity, uint8_t direction) {
+    if (entity.type == ENTITY_NONE || entity.type == ENTITY_RAMP) {
+        return;
+    }
+    entity.direction = direction & 3;
+    const EntityBehavior *b = BEHAVIORS[entity.type];
+    if (b && b->init) {
+        b->init(entity); // sprite and IO follow the direction; init leaves the item slots alone
+    }
+}
+
 void actionEntity(uint8_t entityIndex) {
     const EntityBehavior *b = BEHAVIORS[entities[entityIndex].type];
 

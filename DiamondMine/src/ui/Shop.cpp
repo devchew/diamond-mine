@@ -118,7 +118,7 @@ static void drawRow(uint8_t r) {
         }
     } else {
         uint8_t type = SHOP_ENTITIES[r];
-        static const uint8_t *const ICONS[] = {SPR_CONVEYOR, SPR_DRILL, SPR_CRUSHER};
+        static const uint8_t *const ICONS[] = {SPR_CONVEYOR, SPR_DRILL, SPR_SMELTER};
         gfx_blit(ICONS[r], 6, y + 4, 8, 8, SPRITE_TRANSPARENT);
         name = entityName(type);
         price = entityPrice(type);

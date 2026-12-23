@@ -105,7 +105,7 @@ void initGame() {
     dialogPush("DIAMOND MINE", "You are an engineer and\nyou have just bought a\nplot of land: narrow, but\nvery, very long.");
     dialogPush("DIAMOND MINE", "You can only afford the\nfirst few metres of it.\nBut somewhere at its far\nend lie DIAMONDS.");
     dialogPush("FIRST STEPS", "Put the DRILL on coal,\nfacing a ramp (orange) of\nthe loading bay. BELTS\ncarry what it mines. The\nbay sells it all.");
-    dialogPush("CONTROLS", "D-pad: move   A: build\nB: rotate\nSELECT: pick the machine");
+    dialogPush("CONTROLS", "D-pad: move   A: build\nHold A + D-pad: a line of\nbelts   B: rotate\nSELECT: pick the machine");
 }
 
 void gameGetState(GameState &s) {

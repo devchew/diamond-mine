@@ -1,16 +1,16 @@
 #include "EntitySmelter.h"
 #include "../map/Map.h"
-#include "../sprites/crusher.h"
+#include "../sprites/smelter.h"
 
 // itemSlots[0]: the ore being smelted, its progress counts frames; itemSlots[1]: the bar waiting to go out.
 #define SMELT_TIME 150 // frames per bar, 2.5 s at 60 FPS
 
-// No smelter art yet: it looks like the crusher it replaced.
+// By direction: the chute it outputs through faces that way, the slot it takes ore by is at the back.
 static const uint8_t *const SMELTER_SPRITES[4] = {
-    SPR_CRUSHER_U,
-    SPR_CRUSHER_R,
-    SPR_CRUSHER_D,
-    SPR_CRUSHER_L,
+    SPR_SMELTER_U,
+    SPR_SMELTER_R,
+    SPR_SMELTER_D,
+    SPR_SMELTER_L,
 };
 
 static void entitySmelterInit(Entity &entity) {

@@ -14,6 +14,7 @@ machines and the next rows of land. Selling the first diamond wins.
 |---|---|---|
 | D-pad | move the cursor | pick a row |
 | A | build the selected machine (or remove, on the REM slot) | buy / next |
+| hold A + D-pad | lay a line of belts, each pointing the way you go (on REM: remove along the way) | |
 | B | rotate the machine under the cursor | close the shop |
 | SELECT | next machine in the hotbar | |
 | START | open the shop (after the first money) | close the shop |

@@ -21,7 +21,7 @@ static const uint8_t *const entityIcons[ENTITY_TYPE_COUNT] = {
     nullptr,
     SPR_CONVEYOR,
     SPR_DRILL,
-    SPR_CRUSHER, // ENTITY_SMELTER: no icon of its own yet
+    SPR_SMELTER,
     nullptr};    // ENTITY_RAMP: never in the hotbar
 
 static void highlightCell(int x, int cellY) {
@@ -84,22 +84,68 @@ static void drawHud() {
     }
 }
 
-static void updateCursor() {
-    // Update cursor position based on button input; it stays on the land bought so far.
-    if (chgame.justPressed(UP_BUTTON)) {
-        cursorY = (cursorY > 0) ? cursorY - 1 : currentMapHeight - 1;
-    }
-    if (chgame.justPressed(DOWN_BUTTON)) {
-        cursorY = (cursorY < currentMapHeight - 1) ? cursorY + 1 : 0;
-    }
-    if (chgame.justPressed(LEFT_BUTTON)) {
-        cursorX = (cursorX > 0) ? cursorX - 1 : MAP_TILES_WIDTH - 1;
-    }
-    if (chgame.justPressed(RIGHT_BUTTON)) {
-        cursorX = (cursorX < MAP_TILES_WIDTH - 1) ? cursorX + 1 : 0;
+// Hold A and move: a line of belts, or (on the REM slot) a line of removals. Starts with A pressed.
+static bool dragging = false;
+
+// Moves the cursor one cell for a pressed direction; returns the direction (0 up .. 3 left) or 0xFF.
+// While dragging it moves one cell a frame and stops at the edges instead of wrapping round,
+// so the line stays in one piece.
+static uint8_t updateCursor() {
+    static const uint8_t BUTTONS[4] = {UP_BUTTON, RIGHT_BUTTON, DOWN_BUTTON, LEFT_BUTTON};
+    uint8_t moved = 0xFF;
+    for (uint8_t dir = 0; dir < 4; dir++) {
+        if (!chgame.justPressed(BUTTONS[dir])) {
+            continue;
+        }
+        int x = cursorX + DIR_DX[dir], y = cursorY + DIR_DY[dir];
+        if (dragging) {
+            if (x < 0 || x >= MAP_TILES_WIDTH || y < 0 || y >= currentMapHeight) {
+                continue;
+            }
+        } else { // wraps from one edge to the other
+            x = (x + MAP_TILES_WIDTH) % MAP_TILES_WIDTH;
+            y = (y + currentMapHeight) % currentMapHeight;
+        }
+        cursorX = x;
+        cursorY = y;
+        moved = dir;
+        if (dragging) {
+            break;
+        }
     }
     // The view follows the cursor (also when it wraps from the bottom to the top).
     scrollToRow(cursorY);
+    return moved;
+}
+
+// One step of a drag: the cursor has just moved `dir` from (fromX, fromY) while A is held.
+static void dragStep(int fromX, int fromY, uint8_t dir) {
+    if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
+        gameDemolish(cursorX, cursorY);
+        return;
+    }
+    if (HOTBAR[selectedHotbarPosition] != ENTITY_CONVEYOR) {
+        return; // only belts are laid in lines
+    }
+    // A belt on the new cell, pointing on; a belt already there is turned, any other machine is left alone.
+    Entity *here = getEntityAt(cursorX, cursorY);
+    if (here) {
+        if (here->type == ENTITY_CONVEYOR && here->direction != dir) {
+            setEntityDirection(*here, dir);
+            gameDirty = true;
+        }
+    } else if (gameBuild(cursorX, cursorY, ENTITY_CONVEYOR)) {
+        here = getEntityAt(cursorX, cursorY);
+        setEntityDirection(*here, dir);
+    }
+    // The belt we came from points at the new cell, if what is there takes items from that side:
+    // a belt, the back of a smelter, a ramp. Not at a drill, nor at a cell the belt could not go on.
+    uint8_t side = (dir + 2) % 4; // the new cell's side facing the old one
+    Entity *prev = getEntityAt(fromX, fromY);
+    if (here && (here->ioDirection & IO_IN(side)) && prev && prev->type == ENTITY_CONVEYOR && prev->direction != dir) {
+        setEntityDirection(*prev, dir);
+        gameDirty = true;
+    }
 }
 
 // Next unlocked machine, then the demolish slot, then round again.
@@ -114,6 +160,7 @@ static void nextEntity() {
 
 static void updateSelectedEntity() {
     if (chgame.justPressed(A_BUTTON)) {
+        dragging = true; // until A is let go
         if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
             gameDemolish(cursorX, cursorY);
         } else {
@@ -169,14 +216,24 @@ void initUi() {
 
 void updateUi() {
     if (dialogActive()) {
+        dragging = false;
         updateDialog();
         return;
     }
     if (shopOpen()) {
+        dragging = false;
         updateShop();
         return;
     }
-    updateCursor();
+    if (dragging && !chgame.pressed(A_BUTTON)) {
+        dragging = false;
+    }
+    int fromX = cursorX, fromY = cursorY;
+    uint8_t moved = updateCursor();
+    if (dragging && moved != 0xFF) {
+        dragStep(fromX, fromY, moved);
+        return;
+    }
     updateSelectedEntity();
 }
 

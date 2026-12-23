@@ -8,7 +8,7 @@
 #define ENTITY_NONE 0
 #define ENTITY_CONVEYOR 1
 #define ENTITY_DRILL 2
-#define ENTITY_SMELTER 3    // ore -> bars (drawn with the crusher sprites for now)
+#define ENTITY_SMELTER 3    // ore -> bars
 #define ENTITY_RAMP 4       // delivers items into the loading bay
 #define ENTITY_TYPE_COUNT 5 // keep = last ENTITY_* + 1
 
@@ -85,6 +85,8 @@ const char *entityName(uint8_t entityType);
 #define DIRECTION_FROM_LAST 0xFF
 bool placeEntity(int x, int y, uint8_t entityType, uint8_t direction = DIRECTION_FROM_LAST);
 void removeEntity(int x, int y);
+// Turns the entity to face `direction` (0 up .. 3 left); its items stay. The ramps keep facing up.
+void setEntityDirection(Entity &entity, uint8_t direction);
 void actionEntity(uint8_t entityIndex);
 Entity *getEntityAt(int x, int y);
 void updateEntities();
