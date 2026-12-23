@@ -50,7 +50,9 @@ struct Entity {
     uint8_t type = ENTITY_NONE;
     uint8_t x = 0, y = 0;
     uint8_t direction = 0;            // 0: up, 1: right, 2: down, 3: left
-    const uint8_t *sprite = nullptr;  // Pointer to the sprite data for this entity
+    const uint8_t *sprite = nullptr;  // Pointer to the sprite data for this entity: frame 0 of an animated one (SPR_X[0])
+    uint8_t spriteFrames = 1;         // frames of `sprite`, one after another (SPR_X_FRAMES)
+    uint8_t animTicks = 0;            // game frames per animation frame; 0 = holds frame 0 (e.g. a machine with no work)
     const char *actionName = nullptr; // Name of the action, if any
 
     ItemSlot itemSlots[MAX_ITEM_SLOTS];
@@ -69,7 +71,10 @@ struct EntityBehavior {
     void (*drawOverlay)(Entity &e); // drawn after every entity, e.g. items on belts
 };
 
-// Shared draw: blits entity.sprite at the entity's cell. Use as EntityBehavior::draw.
+// Bytes of one 16x16 frame of a sprite (4 bpp).
+#define SPRITE_FRAME_BYTES (GRID_SIZE * GRID_SIZE / 2)
+// Shared draw: blits entity.sprite at the entity's cell, its frame picked from the game's frame count, so
+// every entity with the same animTicks is in step (belts line up). Use as EntityBehavior::draw.
 void entityDrawSprite(Entity &entity);
 
 extern Entity entities[MAX_ENTITIES];

@@ -8,6 +8,7 @@
 struct Processor {
     uint8_t (*recipe)(uint8_t itemType); // the result of an item; ITEM_NONE = not taken
     uint8_t time;                         // frames per item
+    uint8_t animTicks;                    // game frames per animation frame while it works
     const uint8_t *sprites[4];            // by direction: the output side faces that way
     uint8_t glow[2];                      // the progress bar's colours, it blinks between them
 };
@@ -15,14 +16,16 @@ struct Processor {
 static const Processor SMELTER = {
     smeltResult,
     150, // 2.5 s at 60 FPS
-    {SPR_SMELTER_U, SPR_SMELTER_R, SPR_SMELTER_D, SPR_SMELTER_L},
+    8,   // the glow flickers
+    {SPR_SMELTER_U[0], SPR_SMELTER_R[0], SPR_SMELTER_D[0], SPR_SMELTER_L[0]},
     {C_GOLD, C_RED},
 };
 
 static const Processor CRUSHER = {
     crushResult,
     120, // 2 s at 60 FPS
-    {SPR_CRUSHER_U, SPR_CRUSHER_R, SPR_CRUSHER_D, SPR_CRUSHER_L},
+    5,   // the rollers turn
+    {SPR_CRUSHER_U[0], SPR_CRUSHER_R[0], SPR_CRUSHER_D[0], SPR_CRUSHER_L[0]},
     {C_METAL, C_GREY},
 };
 
@@ -32,6 +35,7 @@ static const Processor &processorOf(const Entity &entity) {
 
 static void entityProcessorInit(Entity &entity) {
     entity.sprite = processorOf(entity).sprites[entity.direction & 3];
+    entity.spriteFrames = entity.type == ENTITY_CRUSHER ? SPR_CRUSHER_U_FRAMES : SPR_SMELTER_U_FRAMES;
     entity.actionName = "Rotate";
     entity.ioDirection = IO_OUT(entity.direction) | IO_IN((entity.direction + 2) & 3); // in at the back, out at the front
 }
@@ -39,6 +43,7 @@ static void entityProcessorInit(Entity &entity) {
 static void entityProcessorUpdate(Entity &entity) {
     ItemSlot &in = entity.itemSlots[0];
     ItemSlot &out = entity.itemSlots[1];
+    entity.animTicks = in.itemType != ITEM_NONE ? processorOf(entity).animTicks : 0; // moves only while it works
 
     if (out.itemType != ITEM_NONE) {
         if (entityPush(entity, entity.direction, out.itemType)) {

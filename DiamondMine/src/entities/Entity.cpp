@@ -16,7 +16,8 @@ static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
 };
 
 void entityDrawSprite(Entity &entity) {
-    gfx_blit(entity.sprite, entity.x * GRID_SIZE, mapScreenY(entity.y), GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
+    uint8_t frame = entity.animTicks && entity.spriteFrames > 1 ? (chgame.frameCount / entity.animTicks) % entity.spriteFrames : 0;
+    gfx_blit(entity.sprite + frame * SPRITE_FRAME_BYTES, entity.x * GRID_SIZE, mapScreenY(entity.y), GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
 }
 
 Entity entities[MAX_ENTITIES];

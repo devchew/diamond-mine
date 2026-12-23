@@ -16,7 +16,9 @@ uint16_t loadingBayItems[ITEM_TYPE_COUNT];
 
 static void entityRampInit(Entity &entity) {
     entity.direction = 0; // always faces up, into the bay; the next belt placed points up too
-    entity.sprite = SPR_RAMP;
+    entity.sprite = SPR_RAMP[0];
+    entity.spriteFrames = SPR_RAMP_FRAMES;
+    entity.animTicks = 16; // its belt runs with the belts (CONVEYOR_ANIM_TICKS)
     entity.actionName = nullptr; // nothing to rotate
     entity.ioDirection = IO_IN(2);
 }
