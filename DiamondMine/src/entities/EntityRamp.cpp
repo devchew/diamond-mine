@@ -18,8 +18,10 @@ uint16_t loadingBayItems[ITEM_TYPE_COUNT];
 static void entityRampInit(Entity &entity) {
     entity.direction = 0; // always faces up, into the bay; the next belt placed points up too
     entity.sprite = SPR_RAMP[0];
-    entity.spriteFrames = SPR_RAMP_FRAMES;
-    entity.animTicks = conveyorAnimTicks(); // its belt runs with the belts
+    entity.idleFrames = 0; // always working
+    entity.workingFrames = SPR_RAMP_FRAMES;
+    entity.working = true;
+    entity.animTicks = beltAnimTicks; // its belt runs with the belts
     entity.actionName = nullptr; // nothing to rotate
     entity.ioDirection = IO_IN(2);
 }
@@ -47,7 +49,7 @@ static bool entityRampAccept(Entity &entity, uint8_t itemType, uint8_t fromSide)
 
 static void entityRampUpdate(Entity &entity) {
     const uint8_t speed = beltSpeed();
-    entity.animTicks = conveyorAnimTicks();
+    entity.animTicks = beltAnimTicks;
     for (uint8_t i = 0; i < MAX_ITEM_SLOTS; i++) {
         ItemSlot &s = entity.itemSlots[i];
         if (s.itemType == ITEM_NONE) {

@@ -30,8 +30,9 @@ static_assert(SPR_CONVEYOR_U_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_R_FRAMES 
               "every belt sprite has the same number of frames");
 // The pattern moves 4 px a frame (half its period, so 2 frames make the loop); at beltSpeed() an item
 // moves 4 px in this many game frames, so both go together.
-uint8_t conveyorAnimTicks() {
-    return 4 * 256 / GRID_SIZE / beltSpeed();
+uint8_t beltAnimTicks = 0;
+void updateBeltAnimTicks() {
+    beltAnimTicks = 4 * 256 / GRID_SIZE / beltSpeed();
 }
 
 static void entityConveyorUpdate(Entity &entity) {
@@ -105,7 +106,7 @@ static uint8_t conveyorInput(const Entity &entity) {
 // Picks a straight or corner sprite from the neighbours, so it follows any change to them.
 static void entityConveyorDraw(Entity &entity) {
     entity.sprite = CONVEYOR_SPRITES[conveyorInput(entity)][entity.direction & 3];
-    entity.animTicks = conveyorAnimTicks(); // follows the belt upgrades
+    entity.animTicks = beltAnimTicks; // follows the belt upgrades
     entityDrawSprite(entity);
 }
 
@@ -137,8 +138,10 @@ static void entityConveyorDrawItems(Entity &entity) {
 
 static void entityConveyorInit(Entity &entity) {
     entity.sprite = CONVEYOR_SPRITES[entity.direction & 3][entity.direction & 3];
-    entity.spriteFrames = CONVEYOR_FRAMES;
-    entity.animTicks = conveyorAnimTicks(); // belts always run
+    entity.idleFrames = 0; // always working
+    entity.workingFrames = CONVEYOR_FRAMES;
+    entity.working = true;
+    entity.animTicks = beltAnimTicks; // belts always run
     entity.actionName = "Rotate";
     updateIO(entity);
 }

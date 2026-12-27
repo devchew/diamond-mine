@@ -19,7 +19,14 @@ static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
 };
 
 void entityDrawSprite(Entity &entity) {
-    uint8_t frame = entity.animTicks && entity.spriteFrames > 1 ? (chgame.frameCount / entity.animTicks) % entity.spriteFrames : 0;
+    // The sprite holds the idle frames, then the working ones.
+    const bool working = entity.working && entity.workingFrames;
+    const uint8_t count = working ? entity.workingFrames : entity.idleFrames;
+    uint8_t frame = working ? entity.idleFrames : 0;
+    const uint8_t ticks = working ? entity.animTicks : beltAnimTicks;
+    if (ticks && count > 1) {
+        frame += (chgame.frameCount / ticks) % count;
+    }
     gfx_blit(entity.sprite + frame * SPRITE_FRAME_BYTES, entity.x * GRID_SIZE, mapScreenY(entity.y), GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
 }
 
@@ -212,6 +219,7 @@ static bool isEntityOnScreen(const Entity &entity) {
 }
 
 void drawEntities() {
+    updateBeltAnimTicks();
     // Keep everything inside the map area, so nothing spills over the bottom bar.
     gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
     for (int i = 0; i < MAX_ENTITIES; i++) {

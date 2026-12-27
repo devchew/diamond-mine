@@ -9,13 +9,26 @@ struct Processor {
     uint8_t (*recipe)(uint8_t itemType); // the result of an item; ITEM_NONE = not taken
     uint8_t time;                         // frames per item
     uint8_t animTicks;                    // game frames per animation frame while it works
+    uint8_t idleFrames, workingFrames;    // how each sprite's frames are split: idle first, then working (Entity.h)
     const uint8_t *sprites[4];            // by direction: the output side faces that way
 };
+
+#define SMELTER_IDLE_FRAMES 2
+#define SMELTER_WORKING_FRAMES 2
+#define CRUSHER_IDLE_FRAMES 0 // stands still on its first working frame
+#define CRUSHER_WORKING_FRAMES 4
+
+// Every direction must have all the frames, or the draw would read past the sprite.
+#define HAS_FRAMES(sprite, count) (sprite##_U_FRAMES >= (count) && sprite##_R_FRAMES >= (count) && sprite##_D_FRAMES >= (count) && sprite##_L_FRAMES >= (count))
+static_assert(HAS_FRAMES(SPR_SMELTER, SMELTER_IDLE_FRAMES + SMELTER_WORKING_FRAMES), "a smelter sprite has too few frames");
+static_assert(HAS_FRAMES(SPR_CRUSHER, CRUSHER_IDLE_FRAMES + CRUSHER_WORKING_FRAMES), "a crusher sprite has too few frames");
 
 static const Processor SMELTER = {
     smeltResult,
     150, // 2.5 s at 60 FPS
     8,   // the glow flickers
+    SMELTER_IDLE_FRAMES,
+    SMELTER_WORKING_FRAMES,
     {SPR_SMELTER_U[0], SPR_SMELTER_R[0], SPR_SMELTER_D[0], SPR_SMELTER_L[0]},
 };
 
@@ -23,6 +36,8 @@ static const Processor CRUSHER = {
     crushResult,
     120, // 2 s at 60 FPS
     5,   // the rollers turn
+    CRUSHER_IDLE_FRAMES,
+    CRUSHER_WORKING_FRAMES,
     {SPR_CRUSHER_U[0], SPR_CRUSHER_R[0], SPR_CRUSHER_D[0], SPR_CRUSHER_L[0]},
 };
 
@@ -31,8 +46,11 @@ static const Processor &processorOf(const Entity &entity) {
 }
 
 static void entityProcessorInit(Entity &entity) {
-    entity.sprite = processorOf(entity).sprites[entity.direction & 3];
-    entity.spriteFrames = entity.type == ENTITY_CRUSHER ? SPR_CRUSHER_U_FRAMES : SPR_SMELTER_U_FRAMES;
+    const Processor &p = processorOf(entity);
+    entity.sprite = p.sprites[entity.direction & 3];
+    entity.idleFrames = p.idleFrames;
+    entity.workingFrames = p.workingFrames;
+    entity.animTicks = p.animTicks;
     entity.actionName = "Rotate";
     entity.ioDirection = IO_OUT(entity.direction) | IO_IN((entity.direction + 2) & 3); // in at the back, out at the front
 }
@@ -40,7 +58,7 @@ static void entityProcessorInit(Entity &entity) {
 static void entityProcessorUpdate(Entity &entity) {
     ItemSlot &in = entity.itemSlots[0];
     ItemSlot &out = entity.itemSlots[1];
-    entity.animTicks = in.itemType != ITEM_NONE ? processorOf(entity).animTicks : 0; // moves only while it works
+    entity.working = in.itemType != ITEM_NONE && out.itemType == ITEM_NONE; // idle also while its output is stuck
 
     if (out.itemType == ITEM_NONE) {
         if (in.itemType == ITEM_NONE) {

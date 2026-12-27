@@ -52,8 +52,10 @@ struct Entity {
     uint8_t x = 0, y = 0;
     uint8_t direction = 0;            // 0: up, 1: right, 2: down, 3: left
     const uint8_t *sprite = nullptr;  // Pointer to the sprite data for this entity: frame 0 of an animated one (SPR_X[0])
-    uint8_t spriteFrames = 1;         // frames of `sprite`, one after another (SPR_X_FRAMES)
-    uint8_t animTicks = 0;            // game frames per animation frame; 0 = holds frame 0 (e.g. a machine with no work)
+    uint8_t idleFrames = 1;           // the first frames of `sprite`, looped while not working; 0 = holds the first working frame
+    uint8_t workingFrames = 0;        // the frames after them, looped while working; 0 = looks the same as idle
+    uint8_t animTicks = 0;            // game frames per working frame, 0 = holds the first one; the idle ones run at beltAnimTicks
+    bool working = false;             // which of the two loops is drawn
     const char *actionName = nullptr; // Name of the action, if any
 
     ItemSlot itemSlots[MAX_ITEM_SLOTS];
@@ -74,8 +76,8 @@ struct EntityBehavior {
 
 // Bytes of one 16x16 frame of a sprite (4 bpp).
 #define SPRITE_FRAME_BYTES (GRID_SIZE * GRID_SIZE / 2)
-// Shared draw: blits entity.sprite at the entity's cell, its frame picked from the game's frame count, so
-// every entity with the same animTicks is in step (belts line up). Use as EntityBehavior::draw.
+// Shared draw: blits entity.sprite at the entity's cell, its frame picked from the idle or the working ones
+// by the game's frame count, so every entity at the same pace is in step (belts line up). Use as EntityBehavior::draw.
 void entityDrawSprite(Entity &entity);
 // Alt mode (altMode, Game.h) only, for a drawOverlay: a progress bar along the bottom of the cell,
 // `done` of `total`; and a red dot in its top right corner for an output that is stuck.
