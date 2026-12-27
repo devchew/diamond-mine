@@ -114,6 +114,30 @@ static void drawHud() {
     }
 }
 
+// What is under the cursor, in a bubble over the hotbar: the machine and the ground it stands on.
+// It sits on the half of the screen away from the cursor, so it never hides the cell it names.
+static void drawInfo() {
+    char buf[32];
+    uint8_t tile = getTileAt(cursorX, cursorY);
+    const Entity *e = getEntityAt(cursorX, cursorY);
+    if (e && e->type == ENTITY_RAMP) {
+        fmtStr(buf, "Ramp: sells all it gets");
+    } else if (e) {
+        char *p = fmtStr(buf, entityName(e->type));
+        if (tile != MAP_EMPTY) {
+            p = fmtStr(p, " on ");
+            fmtStr(p, mapTileName(tile));
+        }
+    } else {
+        fmtStr(buf, tile == MAP_STONE ? "Rock" : mapTileName(tile));
+    }
+    int w = gfx_textWidth(buf);
+    int x = cursorX < MAP_TILES_WIDTH / 2 ? 126 - w : 3;
+    gfx_fillRoundRect(x - 3, 88, w + 6, 9, 2, C_BLACK);
+    gfx_roundRect(x - 3, 88, w + 6, 9, 2, C_STONE);
+    gfx_text(x, 95, buf, C_WHITE);
+}
+
 // Hold A and move: a line of belts, or (on the REM slot) a line of removals. Starts with A pressed.
 static bool dragging = false;
 
@@ -309,6 +333,7 @@ void drawUi() {
     highlightCell(cursorX, cursorY);
     drawHud();
     drawToast();
+    drawInfo();
     drawBar();
     drawHotbar();
     drawDialog();
