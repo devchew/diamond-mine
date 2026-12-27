@@ -15,7 +15,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_DRILL_D",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 0,
@@ -25,7 +25,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_DRILL_L",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 80,
@@ -35,7 +35,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_DRILL_R",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 0,
@@ -165,7 +165,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_SMELTER_D",
-      "frame": 2,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 0,
