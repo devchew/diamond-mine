@@ -26,6 +26,13 @@
         "isDefault": true
       },
       "problemMatcher": "$gcc"
+    },
+    {
+      "label": "CHGame: Zbuduj i wgraj do rpiconsole",
+      "type": "shell",
+      "command": "scp build/DiamondMine.ino.chg \"game@game.home:roms/chgame/Diamond Mine.chg\" && ssh game@game.home 'sudo systemctl restart getty@tty1' && echo '== Wgrane na rpiconsole, RetroArch uruchomiony ponownie =='",
+      "dependsOn": "CHGame: Build",
+      "problemMatcher": []
     }
   ]
 }
