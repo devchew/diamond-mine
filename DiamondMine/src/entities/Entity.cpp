@@ -27,15 +27,15 @@ void entityDrawSprite(Entity &entity) {
 
 void entityDrawProgress(const Entity &entity, uint16_t done, uint16_t total) {
     if (altMode && done) {
-        gfx_fillRect(entity.x * GRID_SIZE, mapScreenY(entity.y) + GRID_SIZE - 2, done * GRID_SIZE / total, 2, PROGRESS_COLOUR);
+        gfx_fillRect(entity.x * GRID_SIZE, mapScreenY(entity.y) + GRID_SIZE - 2, done * GRID_SIZE / total, 1, PROGRESS_COLOUR);
     }
 }
 
 void entityDrawBlocked(const Entity &entity) {
     if (altMode) {
-        int x = entity.x * GRID_SIZE + GRID_SIZE - 5, y = mapScreenY(entity.y) + 1;
-        gfx_fillRect(x, y, 4, 4, C_BLACK);
-        gfx_fillRect(x + 1, y + 1, 2, 2, C_RED);
+        int x = entity.x * GRID_SIZE + GRID_SIZE - 3, y = mapScreenY(entity.y) + 1;
+        gfx_fillRect(x, y, 3, 3, C_BLACK);
+        gfx_fillRect(x + 1, y + 1, 1, 1, C_RED);
     }
 }
 
@@ -119,7 +119,7 @@ bool placeEntity(int x, int y, uint8_t entityType, uint8_t direction) {
         if (direction == DIRECTION_FROM_LAST) { // the way the last placed entity faces, or right
             direction = lastPlacedEntityIndex != ENTITY_MAP_NONE ? entities[lastPlacedEntityIndex].direction : 1;
         }
-        entities[firstFreeEntityIndex] = Entity{};                                                                    // drop items and IO left by the slot's previous entity
+        entities[firstFreeEntityIndex] = Entity{}; // drop items and IO left by the slot's previous entity
         entities[firstFreeEntityIndex].type = entityType;
         entities[firstFreeEntityIndex].x = x;
         entities[firstFreeEntityIndex].y = y;
