@@ -16,14 +16,14 @@ static_assert(sizeof(SHOP_ICONS) / sizeof(SHOP_ICONS[0]) == SHOP_ENTITY_COUNT, "
 #define SHOP_ROW_LAND (SHOP_ENTITY_COUNT + 2)
 #define SHOP_ROW_NEW_GAME (SHOP_ENTITY_COUNT + 3)
 #define SHOP_ROWS (SHOP_ENTITY_COUNT + 4) // + faster belts, + dynamite, + land, + new game
-#define SHOP_ROW_H 16
+#define SHOP_ROW_H 20                     // a line of the 5x7 font, then a line of the small one
 #define SHOP_TOP 14
-#define SHOP_VISIBLE 6 // rows on screen at once: the list scrolls with the selection
+#define SHOP_VISIBLE 5 // rows on screen at once: the list scrolls with the selection
 
 static bool open = false;
 static uint8_t row = 0;
 static uint8_t firstRow = 0; // the top row on screen
-static uint8_t flash = 0; // frames left of the "bought" / "can't" flash on the row
+static uint8_t flash = 0;    // frames left of the "bought" / "can't" flash on the row
 static bool flashOk = false;
 static bool confirmNewGame = false; // A pressed once on "New game": the next A starts over
 
@@ -101,6 +101,23 @@ void updateShop() {
     }
 }
 
+// Names, prices and the header are in the built-in 5x7 font (y = the top of the glyphs);
+// the details under the names stay in the game's small font.
+static void bigText(int x, int y, const char *s, uint8_t c) {
+    const GFXfont *gameFont = gfx_font();
+    gfx_setFont(nullptr);
+    gfx_text(x, y, s, c);
+    gfx_setFont(gameFont);
+}
+
+static int bigTextWidth(const char *s) {
+    const GFXfont *gameFont = gfx_font();
+    gfx_setFont(nullptr);
+    int w = gfx_textWidth(s);
+    gfx_setFont(gameFont);
+    return w;
+}
+
 static void drawRow(uint8_t r) {
     int y = SHOP_TOP + (r - firstRow) * SHOP_ROW_H;
     bool selected = r == row;
@@ -110,11 +127,11 @@ static void drawRow(uint8_t r) {
     gfx_roundRect(2, y, 119, SHOP_ROW_H - 2, 2, frame);
 
     if (r == SHOP_ROW_NEW_GAME) {
-        gfx_fillRect(6, y + 3, 8, 8, C_RED); // a red stop as the icon
-        gfx_rect(6, y + 3, 8, 8, C_WHITE);
+        gfx_fillRect(6, y + 5, 8, 8, C_RED); // a red stop as the icon
+        gfx_rect(6, y + 5, 8, 8, C_WHITE);
         bool sure = selected && confirmNewGame;
-        gfx_text(20, y + 6, sure ? "Sure? A again" : "New game", sure ? C_RED : C_WHITE);
-        gfx_text(20, y + 12, "start over, lose this mine", C_METAL);
+        bigText(20, y + 2, sure ? "Sure? A again" : "New game", sure ? C_RED : C_WHITE);
+        gfx_text(20, y + 15, "start over: lose it all", C_METAL);
         return;
     }
 
@@ -122,15 +139,15 @@ static void drawRow(uint8_t r) {
     const char *name;
     uint16_t price;
     if (r == SHOP_ROW_LAND) {
-        gfx_fillRect(5, y + 2, 10, 10, C_EARTH); // a patch of earth behind a fence as the icon
-        gfx_hline(5, y + 4, 10, C_GOLD);
-        gfx_vline(7, y + 3, 4, C_GOLD);
-        gfx_vline(12, y + 3, 4, C_GOLD);
-        name = "Land +2 rows";
+        gfx_fillRect(5, y + 4, 10, 10, C_EARTH); // a patch of earth behind a fence as the icon
+        gfx_hline(5, y + 6, 10, C_GOLD);
+        gfx_vline(7, y + 5, 4, C_GOLD);
+        gfx_vline(12, y + 5, 4, C_GOLD);
+        name = "Land";
         price = landPrice();
         p = buf;
         if (landForSale()) {
-            p = fmtStr(p, "row ");
+            p = fmtStr(p, "2 more rows: ");
             p = fmtInt(p, currentMapHeight + 1);
             p = fmtStr(p, "-");
             fmtInt(p, currentMapHeight + MAP_LAND_STEP);
@@ -138,8 +155,8 @@ static void drawRow(uint8_t r) {
             fmtStr(p, "all yours");
         }
     } else if (r == SHOP_ROW_BELTS) {
-        gfx_blit(SPR_CONVEYOR, 6, y + 3, 8, 8, SPRITE_TRANSPARENT);
-        name = "Faster belts";
+        gfx_blit(SPR_CONVEYOR, 6, y + 5, 8, 8, SPRITE_TRANSPARENT);
+        name = "Fast belts";
         price = beltUpgradePrice();
         p = fmtStr(buf, "speed ");
         p = fmtInt(p, beltLevel + 1);
@@ -150,14 +167,14 @@ static void drawRow(uint8_t r) {
             fmtStr(p, ": the top");
         }
     } else if (r == SHOP_ROW_DYNAMITE) {
-        gfx_blit(SPR_DYNAMITE, 6, y + 3, SPR_DYNAMITE_W, SPR_DYNAMITE_H, SPRITE_TRANSPARENT);
-        name = "Dynamite: 1 rock";
+        gfx_blit(SPR_DYNAMITE, 6, y + 5, SPR_DYNAMITE_W, SPR_DYNAMITE_H, SPRITE_TRANSPARENT);
+        name = "Dynamite";
         price = dynamitePrice();
-        p = fmtStr(buf, "have ");
+        p = fmtStr(buf, "blows up a rock, have ");
         fmtInt(p, dynamite);
     } else {
         uint8_t type = SHOP_ENTITIES[r];
-        gfx_blit(SHOP_ICONS[r], 6, y + 3, 8, 8, SPRITE_TRANSPARENT);
+        gfx_blit(SHOP_ICONS[r], 6, y + 5, 8, 8, SPRITE_TRANSPARENT);
         name = entityName(type);
         price = entityPrice(type);
         p = fmtStr(buf, "have ");
@@ -165,18 +182,18 @@ static void drawRow(uint8_t r) {
     }
 
     if (!available) {
-        gfx_text(20, y + 6, "???", C_STONE);
-        gfx_text(20, y + 12, r == SHOP_ROW_LAND ? "sold out" : "locked", C_STONE);
+        bigText(20, y + 2, "???", C_STONE);
+        gfx_text(20, y + 15, r == SHOP_ROW_LAND ? "sold out" : "locked", C_STONE);
         return;
     }
-    gfx_text(20, y + 6, name, C_WHITE);
-    gfx_text(20, y + 12, buf, C_METAL);
+    bigText(20, y + 2, name, C_WHITE);
+    gfx_text(20, y + 15, buf, C_METAL);
     if (r == SHOP_ROW_BELTS && !beltUpgradeForSale()) {
         return; // nothing more to buy
     }
     char pb[12];
     fmtMoney(pb, price);
-    gfx_text(117 - gfx_textWidth(pb), y + 9, pb, money >= price ? C_GOLD : C_RED);
+    bigText(118 - bigTextWidth(pb), y + 2, pb, money >= price ? C_GOLD : C_RED);
 }
 
 void drawShop() {
@@ -185,10 +202,10 @@ void drawShop() {
     }
     gfx_fillRect(0, 0, 128, 128, C_DARK_BLUE);
     gfx_fillRect(0, 0, 128, 11, C_DARK_EARTH);
-    gfx_text(4, 8, "SHOP", C_GOLD);
+    bigText(4, 2, "Shop", C_GOLD);
     char buf[16];
     fmtCash(buf, money);
-    gfx_text(124 - gfx_textWidth(buf), 8, buf, C_GOLD);
+    bigText(125 - bigTextWidth(buf), 2, buf, C_GOLD);
 
     for (uint8_t r = firstRow; r < SHOP_ROWS && r < firstRow + SHOP_VISIBLE; r++) {
         drawRow(r);
