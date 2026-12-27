@@ -14,21 +14,28 @@ land; the mine keeps working while it is open. Selling the first diamond wins.
 Rocks block the land under them until late in the game, when the shop sells dynamite: pick it in the hotbar and
 press A on a rock to blow it up.
 
-| Button | In the game | In the shop / a message |
+| Button | In the game | In the shop / the menu / a message |
 |---|---|---|
-| D-pad | move the cursor (it stops at the edges; held, it moves on by itself, faster and faster) | pick a row |
-| A | build the selected machine (or remove, on the REM slot) | buy / next |
-| hold A + D-pad | lay a line of belts, each pointing the way you go (on REM: remove along the way) | |
-| B | rotate the machine under the cursor | close the shop |
+| D-pad | move the cursor (it stops at the edges; held, it moves on by itself, faster and faster) | pick a row / an option |
+| B | build the selected machine (or remove, on the REM slot) | buy / pick in the menu |
+| hold B + D-pad | lay a line of belts, each pointing the way you go (on REM: remove along the way) | |
+| A | rotate the machine under the cursor | close the shop / close the menu / next |
 | SELECT | next machine in the hotbar | |
-| START | open the shop (after the first money) | close the shop |
+| START | open the shop (after the first money) | close the shop / the menu |
+| hold START (0.5 s) | open the menu: *Save game*, *Alt mode*, *Swap A/B*, *New game* | |
 
 The game saves itself in flash (`save::` of CHGame, magic `DMIN`): when the shop closes, and once a minute while
 something changes. It keeps the progress and the machines with their directions; items on belts start empty.
-*New game* at the bottom of the shop (A twice) starts over.
+*Save game* in the menu saves at once; *New game* (B twice) starts over.
+
+*Swap A/B* (in the menu, kept in the save) turns A and B round everywhere: A builds and buys, B rotates and closes.
+
+*Alt mode* (in the menu, kept in the save) shows what the machines are doing: a green bar along the bottom of a
+drill, smelter or crusher for the item in the works, and a red dot in the corner of one whose output is stuck
+(a drill, smelter, crusher or splitter with nowhere to put its item).
 
 The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items), `map/`, `entities/`
-(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (cursor and hotbar, messages, shop).
+(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (cursor and hotbar, messages, shop, menu).
 
 ## Prerequisites
 

@@ -14,8 +14,7 @@ static_assert(sizeof(SHOP_ICONS) / sizeof(SHOP_ICONS[0]) == SHOP_ENTITY_COUNT, "
 #define SHOP_ROW_BELTS SHOP_ENTITY_COUNT
 #define SHOP_ROW_DYNAMITE (SHOP_ENTITY_COUNT + 1)
 #define SHOP_ROW_LAND (SHOP_ENTITY_COUNT + 2)
-#define SHOP_ROW_NEW_GAME (SHOP_ENTITY_COUNT + 3)
-#define SHOP_ROWS (SHOP_ENTITY_COUNT + 4) // + faster belts, + dynamite, + land, + new game
+#define SHOP_ROWS (SHOP_ENTITY_COUNT + 3) // + faster belts, + dynamite, + land
 #define SHOP_ROW_H 20                     // a line of the 5x7 font, then a line of the small one
 #define SHOP_TOP 14
 #define SHOP_VISIBLE 5 // rows on screen at once: the list scrolls with the selection
@@ -25,7 +24,6 @@ static uint8_t row = 0;
 static uint8_t firstRow = 0; // the top row on screen
 static uint8_t flash = 0;    // frames left of the "bought" / "can't" flash on the row
 static bool flashOk = false;
-static bool confirmNewGame = false; // A pressed once on "New game": the next A starts over
 
 bool shopOpen() {
     return open;
@@ -34,13 +32,9 @@ bool shopOpen() {
 void openShop() {
     open = true;
     flash = 0;
-    confirmNewGame = false;
 }
 
 static bool rowAvailable(uint8_t r) {
-    if (r == SHOP_ROW_NEW_GAME) {
-        return true;
-    }
     if (r == SHOP_ROW_DYNAMITE) {
         return dynamiteUnlocked();
     }
@@ -54,13 +48,10 @@ void updateShop() {
     if (flash) {
         flash--;
     }
-    if (chgame.justPressed(B_BUTTON) || chgame.justPressed(START_BUTTON)) {
+    if (chgame.justPressed(BTN_TURN) || chgame.justPressed(START_BUTTON)) {
         open = false;
         requestSave(); // a good moment: what was bought is kept
         return;
-    }
-    if (chgame.justPressed(UP_BUTTON | DOWN_BUTTON)) {
-        confirmNewGame = false;
     }
     if (chgame.justPressed(UP_BUTTON)) {
         row = row > 0 ? row - 1 : SHOP_ROWS - 1;
@@ -73,16 +64,7 @@ void updateShop() {
     } else if (row >= firstRow + SHOP_VISIBLE) {
         firstRow = row - SHOP_VISIBLE + 1;
     }
-    if (chgame.justPressed(A_BUTTON)) {
-        if (row == SHOP_ROW_NEW_GAME) {
-            if (confirmNewGame) {
-                open = false;
-                newGame();
-            } else {
-                confirmNewGame = true;
-            }
-            return;
-        }
+    if (chgame.justPressed(BTN_DO)) {
         bool ok;
         if (row == SHOP_ROW_LAND) {
             ok = gameBuyLand();
@@ -125,15 +107,6 @@ static void drawRow(uint8_t r) {
     uint8_t frame = selected ? (flash ? (flashOk ? C_GREEN : C_RED) : C_GOLD) : C_STONE;
     gfx_fillRoundRect(2, y, 119, SHOP_ROW_H - 2, 2, selected ? C_SLATE : C_BLACK); // the right edge keeps the scroll arrows
     gfx_roundRect(2, y, 119, SHOP_ROW_H - 2, 2, frame);
-
-    if (r == SHOP_ROW_NEW_GAME) {
-        gfx_fillRect(6, y + 5, 8, 8, C_RED); // a red stop as the icon
-        gfx_rect(6, y + 5, 8, 8, C_WHITE);
-        bool sure = selected && confirmNewGame;
-        bigText(20, y + 2, sure ? "Sure? A again" : "New game", sure ? C_RED : C_WHITE);
-        gfx_text(20, y + 15, "start over: lose it all", C_METAL);
-        return;
-    }
 
     char buf[24], *p;
     const char *name;
@@ -224,8 +197,8 @@ void drawShop() {
     }
 
     gfx_fillRect(0, 116, 128, 12, C_STONE);
-    gfx_blit(SPR_BUTTON_A, 1, 117, SPR_BUTTON_A_W, SPR_BUTTON_A_H, SPRITE_TRANSPARENT);
-    gfx_text(20, 124, "Buy", C_WHITE);
-    gfx_blit(SPR_BUTTON_B, 46, 117, SPR_BUTTON_B_W, SPR_BUTTON_B_H, SPRITE_TRANSPARENT);
-    gfx_text(63, 124, "Close", C_WHITE);
+    gfx_blit(SPR_BTN_DO, 1, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    gfx_text(18, 124, "Buy", C_WHITE);
+    gfx_blit(SPR_BTN_TURN, 46, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    gfx_text(65, 124, "Close", C_WHITE);
 }

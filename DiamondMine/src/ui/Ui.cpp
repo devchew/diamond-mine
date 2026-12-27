@@ -1,5 +1,6 @@
 #include "Ui.h"
 #include "Dialog.h"
+#include "Menu.h"
 #include "Shop.h"
 #include "../entities/Entity.h"
 #include "../game/Game.h"
@@ -140,7 +141,7 @@ static void drawInfo() {
     gfx_text(x, 95, buf, C_WHITE);
 }
 
-// Hold A and move: a line of belts, or (on the REM slot) a line of removals. Starts with A pressed.
+// Hold BTN_DO and move: a line of belts, or (on the REM slot) a line of removals. Starts with it pressed.
 static bool dragging = false;
 
 // Holding a direction moves on by itself, faster the longer it is held.
@@ -185,7 +186,7 @@ static uint8_t updateCursor() {
     return moved;
 }
 
-// One step of a drag: the cursor has just moved `dir` from (fromX, fromY) while A is held.
+// One step of a drag: the cursor has just moved `dir` from (fromX, fromY) while BTN_DO is held.
 static void dragStep(int fromX, int fromY, uint8_t dir) {
     if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
         gameDemolish(cursorX, cursorY);
@@ -232,9 +233,34 @@ static void nextEntity() {
     } while (!hotbarPositionUsable(selectedHotbarPosition));
 }
 
+// START: a press opens the shop (once it is open for business), held it opens the menu. CHGame leaves
+// for the console's menu at 3 s, so ours comes well before.
+#define MENU_HOLD_FRAMES 30 // 0.5 s
+static uint8_t startHeld = 0xFF; // frames START has been held since it was pressed here; 0xFF = not ours
+
+static void updateStart() {
+    if (chgame.justPressed(START_BUTTON)) {
+        startHeld = 0;
+    }
+    if (startHeld == 0xFF) {
+        return; // held from the shop or the menu that it closed
+    }
+    if (chgame.pressed(START_BUTTON)) {
+        if (++startHeld >= MENU_HOLD_FRAMES) {
+            startHeld = 0xFF;
+            openMenu();
+        }
+    } else {
+        startHeld = 0xFF; // let go early: a press
+        if (shopUnlocked) {
+            openShop();
+        }
+    }
+}
+
 static void updateSelectedEntity() {
-    if (chgame.justPressed(A_BUTTON)) {
-        dragging = true; // until A is let go
+    if (chgame.justPressed(BTN_DO)) {
+        dragging = true; // until it is let go
         if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
             gameDemolish(cursorX, cursorY);
         } else if (selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE) {
@@ -249,7 +275,7 @@ static void updateSelectedEntity() {
         return;
     }
 
-    if (chgame.justPressed(B_BUTTON)) {
+    if (chgame.justPressed(BTN_TURN)) {
         if (getEntityAt(cursorX, cursorY)) {
             actionEntity(entitiesMap[cursorX][cursorY]);
             gameDirty = true; // turned
@@ -259,15 +285,12 @@ static void updateSelectedEntity() {
     if (chgame.justPressed(SELECT_BUTTON)) {
         nextEntity();
     }
-    if (chgame.justPressed(START_BUTTON) && shopUnlocked) {
-        openShop();
-    }
 }
 
 inline void drawBar() {
     gfx_fillRect(0, 116, 128, 12, C_STONE); // background
 
-    gfx_blit(SPR_BUTTON_A, 1, 117, SPR_BUTTON_A_W, SPR_BUTTON_A_H, SPRITE_TRANSPARENT);
+    gfx_blit(SPR_BTN_DO, 1, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
     if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
         gfx_text(18, 124, "Remove", C_WHITE);
     } else if (selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE) {
@@ -278,7 +301,7 @@ inline void drawBar() {
 
     Entity *e = getEntityAt(cursorX, cursorY);
     if (e && e->actionName) {
-        gfx_blit(SPR_BUTTON_B, 42, 117, SPR_BUTTON_B_W, SPR_BUTTON_B_H, SPRITE_TRANSPARENT);
+        gfx_blit(SPR_BTN_TURN, 42, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
         gfx_text(59, 124, e->actionName, C_WHITE);
     }
 
@@ -303,12 +326,21 @@ void updateUi() {
         updateDialog();
         return;
     }
+    if (menuOpen()) {
+        dragging = false;
+        updateMenu();
+        return;
+    }
     if (shopOpen()) {
         dragging = false;
         updateShop();
         return;
     }
-    if (dragging && !chgame.pressed(A_BUTTON)) {
+    updateStart();
+    if (menuOpen() || shopOpen()) {
+        return;
+    }
+    if (dragging && !chgame.pressed(BTN_DO)) {
         dragging = false;
     }
     int fromX = cursorX, fromY = cursorY;
@@ -320,9 +352,9 @@ void updateUi() {
     updateSelectedEntity();
 }
 
-// The mine keeps working while the shop is open; only a message stops it.
+// The mine keeps working while the shop is open; a message or the menu stops it.
 bool uiPaused() {
-    return dialogActive();
+    return dialogActive() || menuOpen();
 }
 
 void drawUi() {
@@ -338,5 +370,6 @@ void drawUi() {
     drawInfo();
     drawBar();
     drawHotbar();
+    drawMenu();
     drawDialog();
 }

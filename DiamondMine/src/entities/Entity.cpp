@@ -4,6 +4,7 @@
 #include "EntityRamp.h"
 #include "EntityProcessor.h"
 #include "EntitySplitter.h"
+#include "../game/Game.h"
 #include "../map/Map.h"
 
 // Behaviour per entity type, indexed by ENTITY_*. nullptr = no behaviour yet.
@@ -20,6 +21,22 @@ static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
 void entityDrawSprite(Entity &entity) {
     uint8_t frame = entity.animTicks && entity.spriteFrames > 1 ? (chgame.frameCount / entity.animTicks) % entity.spriteFrames : 0;
     gfx_blit(entity.sprite + frame * SPRITE_FRAME_BYTES, entity.x * GRID_SIZE, mapScreenY(entity.y), GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
+}
+
+#define PROGRESS_COLOUR C_GREEN
+
+void entityDrawProgress(const Entity &entity, uint16_t done, uint16_t total) {
+    if (altMode && done) {
+        gfx_fillRect(entity.x * GRID_SIZE, mapScreenY(entity.y) + GRID_SIZE - 2, done * GRID_SIZE / total, 2, PROGRESS_COLOUR);
+    }
+}
+
+void entityDrawBlocked(const Entity &entity) {
+    if (altMode) {
+        int x = entity.x * GRID_SIZE + GRID_SIZE - 5, y = mapScreenY(entity.y) + 1;
+        gfx_fillRect(x, y, 4, 4, C_BLACK);
+        gfx_fillRect(x + 1, y + 1, 2, 2, C_RED);
+    }
 }
 
 Entity entities[MAX_ENTITIES];

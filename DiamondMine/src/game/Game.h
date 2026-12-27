@@ -19,6 +19,9 @@ void initGame(); // after initMap and initEntities: starting stock and the intro
 // Something worth saving has changed since the last save (see SaveGame.h).
 extern bool gameDirty;
 
+// Alt mode (the menu): machines show their progress and a stuck output. A setting: a new game keeps it.
+extern bool altMode;
+
 // The game's progress, as it goes into a save. The machines on the map are saved apart (SaveGame.cpp).
 struct GameState {
     int32_t money;
@@ -37,6 +40,8 @@ struct GameState {
 };
 #define GAME_FLAG_SHOP 1
 #define GAME_FLAG_WON 2
+#define GAME_FLAG_ALT 4  // altMode
+#define GAME_FLAG_SWAP 8 // swapAB
 void gameGetState(GameState &s);
 // After initMap: puts the progress back (and the land bought), with no messages.
 void gameSetState(const GameState &s);

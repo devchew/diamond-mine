@@ -6,6 +6,8 @@ int32_t money = 0;
 uint8_t stock[ENTITY_TYPE_COUNT];
 bool shopUnlocked = false;
 bool gameDirty = false;
+bool altMode = false;
+bool swapAB = false;
 uint8_t dynamite = 0;
 uint8_t beltLevel = 0;
 
@@ -156,7 +158,8 @@ void initGame() {
     dialogPush("Diamond Mine", "You are an engineer\nand you have just\nbought a plot of\nland: narrow, but\nvery, very long.");
     dialogPush("Diamond Mine", "You can only afford\nthe first few\nmetres of it. But\nsomewhere at its\nfar end lie\ndiamonds.");
     dialogPush("First steps", "Put the drill on\ncoal, facing a ramp\n(orange) of the\nloading bay. Belts\ncarry what it\nmines. The bay\nsells it all.");
-    dialogPush("Controls", "D-pad: move\nA: build\nHold A + D-pad:\n  a line of belts\nB: rotate\nSELECT: pick the\n  machine");
+    dialogPush("Controls", swapAB ? "D-pad: move\nA: build\nHold A + D-pad:\n  a line of belts\nB: rotate\nSELECT: machine\nHold START: menu"
+                                   : "D-pad: move\nB: build\nHold B + D-pad:\n  a line of belts\nA: rotate\nSELECT: machine\nHold START: menu");
 }
 
 void gameGetState(GameState &s) {
@@ -172,7 +175,7 @@ void gameGetState(GameState &s) {
     s.contractsDone = contractsDone;
     s.step = step;
     s.mapHeight = currentMapHeight;
-    s.flags = (shopUnlocked ? GAME_FLAG_SHOP : 0) | (won ? GAME_FLAG_WON : 0);
+    s.flags = (shopUnlocked ? GAME_FLAG_SHOP : 0) | (won ? GAME_FLAG_WON : 0) | (altMode ? GAME_FLAG_ALT : 0) | (swapAB ? GAME_FLAG_SWAP : 0);
     s.dynamite = dynamite;
     s.beltLevel = beltLevel;
     s.oreDrilled = oreDrilled;
@@ -195,6 +198,8 @@ void gameSetState(const GameState &s) {
     currentMapHeight = s.mapHeight >= MAP_START_HEIGHT && s.mapHeight <= MAP_MAX_HEIGHT ? s.mapHeight : MAP_START_HEIGHT;
     shopUnlocked = s.flags & GAME_FLAG_SHOP;
     won = s.flags & GAME_FLAG_WON;
+    altMode = s.flags & GAME_FLAG_ALT;
+    swapAB = s.flags & GAME_FLAG_SWAP;
     dynamite = s.dynamite;
     beltLevel = s.beltLevel < BELT_LEVELS ? s.beltLevel : BELT_LEVELS - 1;
     oreDrilled = s.oreDrilled;
@@ -235,7 +240,8 @@ void updateGame() {
         dialogPush(c.doneTitle, c.done);
         contractsDone++;
         if (contractsDone == DYNAMITE_AFTER) {
-            dialogPush("Dynamite", "The shop sells\ndynamite now. Pick\nit with SELECT and\npress A on a rock\nto blow it up and\nfree the land under\nit.");
+            dialogPush("Dynamite", swapAB ? "The shop sells\ndynamite now. Pick\nit with SELECT and\npress A on a rock\nto blow it up and\nfree the land under\nit."
+                                   : "The shop sells\ndynamite now. Pick\nit with SELECT and\npress B on a rock\nto blow it up and\nfree the land under\nit.");
         }
         if (contract + 1u < CONTRACT_COUNT) {
             startContract(contract + 1);

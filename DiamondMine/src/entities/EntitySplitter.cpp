@@ -24,8 +24,11 @@ static void entitySplitterUpdate(Entity &entity) {
     }
     if (s.progress < SPLITTER_CENTRE) {
         uint8_t next = s.progress + beltSpeed();
-        s.progress = next > SPLITTER_CENTRE ? SPLITTER_CENTRE : next;
-        return;
+        if (next < SPLITTER_CENTRE) {
+            s.progress = next;
+            return;
+        }
+        s.progress = SPLITTER_CENTRE; // at the centre: out at once if a side has room
     }
     uint8_t &turn = entity.itemSlots[1].progress;
     for (uint8_t i = 0; i < 3; i++) {
@@ -61,6 +64,9 @@ static void entitySplitterDrawItem(Entity &entity) {
     int px = entity.x * GRID_SIZE + half - DIR_DX[d] * back;
     int py = mapScreenY(entity.y) + half - DIR_DY[d] * back;
     gfx_blit(SPR_ITEMS[s.itemType], px - ITEM_W / 2, py - ITEM_H / 2, ITEM_W, ITEM_H, SPRITE_TRANSPARENT);
+    if (s.progress >= SPLITTER_CENTRE) {
+        entityDrawBlocked(entity); // no side has room
+    }
 }
 
 static void entitySplitterRotate(Entity &entity) {

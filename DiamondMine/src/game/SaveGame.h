@@ -15,6 +15,8 @@ void updateSave();
 
 // Save at the next updateSave, e.g. when the shop closes.
 void requestSave();
+// Save at the next updateSave, changed or not (the menu's Save game).
+void saveGameNow();
 
 // Forgets the game: the plot, the machines and the progress start over, with the intro, and the save follows.
 void newGame();

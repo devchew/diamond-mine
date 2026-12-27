@@ -3,6 +3,16 @@
 #include <CHGame.h>
 #include "src/sprites/sprites.h"
 
+// The buttons by what they do. By default B builds, buys and picks; A rotates, closes and goes on.
+// The menu's Swap A/B turns them round (swapAB, kept in the save). Their pictures follow.
+extern bool swapAB;
+#define BTN_DO (swapAB ? A_BUTTON : B_BUTTON)   // build, buy, pick in the menu
+#define BTN_TURN (swapAB ? B_BUTTON : A_BUTTON) // rotate, close the shop / menu, next message
+#define SPR_BTN_DO (swapAB ? SPR_BUTTON_A : SPR_BUTTON_B)
+#define SPR_BTN_TURN (swapAB ? SPR_BUTTON_B : SPR_BUTTON_A)
+#define SPR_BTN_W 16 // both pictures are this size
+#define SPR_BTN_H 10
+
 // Palette indices of sprites/diamond-mine.hex (the CHGame colour names, WHITE, GOLD ..., are for another palette).
 #define C_BLACK 0
 #define C_WHITE 1

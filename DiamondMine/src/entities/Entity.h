@@ -77,6 +77,10 @@ struct EntityBehavior {
 // Shared draw: blits entity.sprite at the entity's cell, its frame picked from the game's frame count, so
 // every entity with the same animTicks is in step (belts line up). Use as EntityBehavior::draw.
 void entityDrawSprite(Entity &entity);
+// Alt mode (altMode, Game.h) only, for a drawOverlay: a progress bar along the bottom of the cell,
+// `done` of `total`; and a red dot in its top right corner for an output that is stuck.
+void entityDrawProgress(const Entity &entity, uint16_t done, uint16_t total);
+void entityDrawBlocked(const Entity &entity);
 
 extern Entity entities[MAX_ENTITIES];
 

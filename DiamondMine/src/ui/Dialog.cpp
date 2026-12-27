@@ -45,7 +45,7 @@ void updateDialog() {
         openedAt++; // a press meant for the game does not close it at once
         return;
     }
-    if (chgame.justPressed(A_BUTTON)) {
+    if (chgame.justPressed(BTN_TURN)) {
         queueHead = (queueHead + 1) % DIALOG_QUEUE;
         queueCount--;
         openedAt = 0;
@@ -73,7 +73,7 @@ void drawDialog() {
     // "A Next" / "A OK" in the corner
     const char *more = queueCount > 1 ? "Next" : "OK";
     int tw = gfx_textWidth(more);
-    gfx_blit(SPR_BUTTON_A, x + w - tw - 22, y + h - 12, SPR_BUTTON_A_W, SPR_BUTTON_A_H, SPRITE_TRANSPARENT);
+    gfx_blit(SPR_BTN_TURN, x + w - tw - 22, y + h - 12, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
     gfx_text(x + w - tw - 5, y + h - 4, more, C_GOLD);
 }
 

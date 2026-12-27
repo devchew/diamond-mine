@@ -93,6 +93,10 @@ void requestSave() {
     }
 }
 
+void saveGameNow() {
+    saveRequested = true;
+}
+
 void newGame() {
     dialogClear();
     initMap();

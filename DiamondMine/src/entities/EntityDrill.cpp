@@ -31,13 +31,23 @@ static void entityDrillUpdate(Entity &entity) {
             out.itemType = mapTileOre(getTileAt(entity.x, entity.y));
             out.quantity = 1;
             out.progress = 0;
+        } else {
+            return;
         }
-        return;
     }
-    // Try to push the output item into the entity in front of the drill. If successful, clear the output slot.
+    // Pushes the item into the entity in front of the drill, at once or as soon as there is room.
     if (entityPush(entity, entity.direction, out.itemType)) {
         out = ItemSlot{};
-        return;
+    }
+}
+
+// Alt mode: how far the next item is, or that it waits for room in front.
+static void entityDrillOverlay(Entity &entity) {
+    const ItemSlot &out = entity.itemSlots[0];
+    if (out.itemType != ITEM_NONE) {
+        entityDrawBlocked(entity);
+    } else {
+        entityDrawProgress(entity, out.progress, DRILL_TIME);
     }
 }
 
@@ -53,5 +63,5 @@ const EntityBehavior entityDrillBehavior = {
     .action = entityDrillAction,
     .onDestroy = nullptr,
     .accept = nullptr,
-    .drawOverlay = nullptr,
+    .drawOverlay = entityDrillOverlay,
 };
