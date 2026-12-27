@@ -95,12 +95,25 @@ static void drawBlast() {
     gfx_resetClip();
 }
 
-// Money on the left, the contract on the right, over the top of the map.
+// A black box with a frame, stuck to an edge of the screen (or the hotbar): only the corner pointing
+// away from the edges is round. It is drawn as a bigger rounded box whose other corners lie past the
+// edges, cut off by the clip. Visible: x0..x1, y0..y1, the frame included.
+#define PANEL_R 2
+static void drawPanel(int x0, int y0, int x1, int y1, bool left, bool top) {
+    gfx_setClip(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    int bx0 = left ? x0 - PANEL_R - 1 : x0, bx1 = left ? x1 : x1 + PANEL_R + 1;
+    int by0 = top ? y0 - PANEL_R - 1 : y0, by1 = top ? y1 : y1 + PANEL_R + 1;
+    gfx_fillRoundRect(bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1, PANEL_R, C_BLACK);
+    gfx_roundRect(bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1, PANEL_R, C_STONE);
+    gfx_resetClip();
+}
+
+// Money on the left, the contract on the right, stuck to the top of the screen.
 static void drawHud() {
     char buf[24];
     fmtCash(buf, money);
     int w = gfx_textWidth(buf);
-    gfx_fillRect(0, 0, w + 4, 8, C_BLACK);
+    drawPanel(0, 0, w + 3, 8, true, true); // round at the bottom right
     gfx_text(2, 6, buf, C_GOLD);
 
     if (contractActive()) {
@@ -110,12 +123,12 @@ static void drawHud() {
         p = fmtStr(p, "/");
         fmtInt(p, contractAmount());
         w = gfx_textWidth(buf);
-        gfx_fillRect(126 - w - 2, 0, w + 4, 8, C_BLACK);
+        drawPanel(126 - w - 3, 0, 127, 8, false, true); // round at the bottom left
         gfx_text(126 - w, 6, buf, C_WHITE);
     }
 }
 
-// What is under the cursor, in a bubble over the hotbar: the machine and the ground it stands on.
+// What is under the cursor, in a box on the hotbar: the machine and the ground it stands on.
 // It sits on the half of the screen away from the cursor, so it never hides the cell it names.
 static void drawInfo() {
     char buf[32];
@@ -135,10 +148,13 @@ static void drawInfo() {
         fmtStr(buf, tile == MAP_STONE ? "Rock" : mapTileName(tile));
     }
     int w = gfx_textWidth(buf);
-    int x = cursorX < MAP_TILES_WIDTH / 2 ? 126 - w : 3;
-    gfx_fillRoundRect(x - 3, 88, w + 6, 9, 2, C_BLACK);
-    gfx_roundRect(x - 3, 88, w + 6, 9, 2, C_STONE);
-    gfx_text(x, 95, buf, C_WHITE);
+    if (cursorX < MAP_TILES_WIDTH / 2) {
+        drawPanel(126 - w - 3, 89, 127, 97, false, false); // round at the top left
+        gfx_text(126 - w, 96, buf, C_WHITE);
+    } else {
+        drawPanel(0, 89, w + 3, 97, true, false); // round at the top right
+        gfx_text(2, 96, buf, C_WHITE);
+    }
 }
 
 // Hold BTN_DO and move: a line of belts, or (on the REM slot) a line of removals. Starts with it pressed.
