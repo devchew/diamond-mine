@@ -12,7 +12,7 @@ uint8_t cursorY = 3;
 uint8_t selectedHotbarPosition = 0;
 
 // The machines in the hotbar, left to right; a slot shows once its machine is unlocked.
-static const uint8_t HOTBAR[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_CRUSHER};
+static const uint8_t HOTBAR[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_SPLITTER, ENTITY_CRUSHER};
 #define HOTBAR_SLOTS (sizeof(HOTBAR) / sizeof(HOTBAR[0]))
 #define HOTBAR_POSITION_DYNAMITE 5 // a slot of its own once the shop sells dynamite
 #define HOTBAR_POSITION_DEMOLISH 6
@@ -27,7 +27,9 @@ static const uint8_t *const entityIcons[ENTITY_TYPE_COUNT] = {
     SPR_DRILL,
     SPR_SMELTER,
     nullptr, // ENTITY_RAMP: never in the hotbar
-    SPR_CRUSHER};
+    SPR_CRUSHER,
+    SPR_SPLITTER};
+static_assert(HOTBAR_SLOTS <= HOTBAR_POSITION_DYNAMITE, "the machines' slots end before the dynamite's");
 
 static void highlightCell(int x, int cellY) {
     // dashed rectangle around the map cell at (x, cellY)
@@ -115,34 +117,45 @@ static void drawHud() {
 // Hold A and move: a line of belts, or (on the REM slot) a line of removals. Starts with A pressed.
 static bool dragging = false;
 
-// Moves the cursor one cell for a pressed direction; returns the direction (0 up .. 3 left) or 0xFF.
-// While dragging it moves one cell a frame and stops at the edges instead of wrapping round,
-// so the line stays in one piece.
+// Holding a direction moves on by itself, faster the longer it is held.
+#define REPEAT_DELAY 16 // frames held before the first repeat
+static uint8_t heldFrames[4];
+
+static bool directionFires(uint8_t dir, uint8_t button) {
+    if (!chgame.pressed(button)) {
+        heldFrames[dir] = 0;
+        return false;
+    }
+    uint8_t h = heldFrames[dir] < UINT8_MAX ? ++heldFrames[dir] : UINT8_MAX;
+    if (h == 1) {
+        return true; // the press itself
+    }
+    if (h < REPEAT_DELAY) {
+        return false;
+    }
+    uint8_t rate = h < 48 ? 6 : h < 96 ? 4 : 2; // 10, then 15, then 30 cells a second
+    return (h - REPEAT_DELAY) % rate == 0;
+}
+
+// Moves the cursor one cell for a pressed (or held) direction; returns the direction (0 up .. 3 left)
+// or 0xFF. It stops at the edges of the land owned. While dragging it moves one cell a frame, so the
+// line stays in one piece.
 static uint8_t updateCursor() {
     static const uint8_t BUTTONS[4] = {UP_BUTTON, RIGHT_BUTTON, DOWN_BUTTON, LEFT_BUTTON};
     uint8_t moved = 0xFF;
     for (uint8_t dir = 0; dir < 4; dir++) {
-        if (!chgame.justPressed(BUTTONS[dir])) {
+        if (!directionFires(dir, BUTTONS[dir]) || (dragging && moved != 0xFF)) {
             continue;
         }
         int x = cursorX + DIR_DX[dir], y = cursorY + DIR_DY[dir];
-        if (dragging) {
-            if (x < 0 || x >= MAP_TILES_WIDTH || y < 0 || y >= currentMapHeight) {
-                continue;
-            }
-        } else { // wraps from one edge to the other
-            x = (x + MAP_TILES_WIDTH) % MAP_TILES_WIDTH;
-            y = (y + currentMapHeight) % currentMapHeight;
+        if (x < 0 || x >= MAP_TILES_WIDTH || y < 0 || y >= currentMapHeight) {
+            continue;
         }
         cursorX = x;
         cursorY = y;
         moved = dir;
-        if (dragging) {
-            break;
-        }
     }
-    // The view follows the cursor (also when it wraps from the bottom to the top).
-    scrollToRow(cursorY);
+    scrollToRow(cursorY); // the view follows the cursor
     return moved;
 }
 
@@ -281,8 +294,9 @@ void updateUi() {
     updateSelectedEntity();
 }
 
+// The mine keeps working while the shop is open; only a message stops it.
 bool uiPaused() {
-    return dialogActive() || shopOpen();
+    return dialogActive();
 }
 
 void drawUi() {

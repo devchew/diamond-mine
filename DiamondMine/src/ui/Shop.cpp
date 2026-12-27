@@ -7,12 +7,15 @@
 #include "../sprites/ui.h"
 
 // The rows of the shop, top to bottom.
-static const uint8_t SHOP_ENTITIES[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_CRUSHER};
+static const uint8_t SHOP_ENTITIES[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_SPLITTER, ENTITY_CRUSHER};
+static const uint8_t *const SHOP_ICONS[] = {SPR_CONVEYOR, SPR_DRILL, SPR_SMELTER, SPR_SPLITTER, SPR_CRUSHER};
 #define SHOP_ENTITY_COUNT (sizeof(SHOP_ENTITIES) / sizeof(SHOP_ENTITIES[0]))
-#define SHOP_ROW_DYNAMITE SHOP_ENTITY_COUNT
-#define SHOP_ROW_LAND (SHOP_ENTITY_COUNT + 1)
-#define SHOP_ROW_NEW_GAME (SHOP_ENTITY_COUNT + 2)
-#define SHOP_ROWS (SHOP_ENTITY_COUNT + 3) // + dynamite, + land, + new game
+static_assert(sizeof(SHOP_ICONS) / sizeof(SHOP_ICONS[0]) == SHOP_ENTITY_COUNT, "an icon for every machine in the shop");
+#define SHOP_ROW_BELTS SHOP_ENTITY_COUNT
+#define SHOP_ROW_DYNAMITE (SHOP_ENTITY_COUNT + 1)
+#define SHOP_ROW_LAND (SHOP_ENTITY_COUNT + 2)
+#define SHOP_ROW_NEW_GAME (SHOP_ENTITY_COUNT + 3)
+#define SHOP_ROWS (SHOP_ENTITY_COUNT + 4) // + faster belts, + dynamite, + land, + new game
 #define SHOP_ROW_H 16
 #define SHOP_TOP 14
 #define SHOP_VISIBLE 6 // rows on screen at once: the list scrolls with the selection
@@ -40,6 +43,9 @@ static bool rowAvailable(uint8_t r) {
     }
     if (r == SHOP_ROW_DYNAMITE) {
         return dynamiteUnlocked();
+    }
+    if (r == SHOP_ROW_BELTS) {
+        return beltUpgradeUnlocked(); // at the top speed it stays, with no price
     }
     return r == SHOP_ROW_LAND ? landForSale() : entityUnlocked(SHOP_ENTITIES[r]);
 }
@@ -85,6 +91,8 @@ void updateShop() {
             }
         } else if (row == SHOP_ROW_DYNAMITE) {
             ok = gameBuyDynamite();
+        } else if (row == SHOP_ROW_BELTS) {
+            ok = gameBuyBeltUpgrade();
         } else {
             ok = gameBuyEntity(SHOP_ENTITIES[row]);
         }
@@ -129,6 +137,18 @@ static void drawRow(uint8_t r) {
         } else {
             fmtStr(p, "all yours");
         }
+    } else if (r == SHOP_ROW_BELTS) {
+        gfx_blit(SPR_CONVEYOR, 6, y + 3, 8, 8, SPRITE_TRANSPARENT);
+        name = "Faster belts";
+        price = beltUpgradePrice();
+        p = fmtStr(buf, "speed ");
+        p = fmtInt(p, beltLevel + 1);
+        if (beltUpgradeForSale()) {
+            p = fmtStr(p, " > ");
+            fmtInt(p, beltLevel + 2);
+        } else {
+            fmtStr(p, ": the top");
+        }
     } else if (r == SHOP_ROW_DYNAMITE) {
         gfx_blit(SPR_DYNAMITE, 6, y + 3, SPR_DYNAMITE_W, SPR_DYNAMITE_H, SPRITE_TRANSPARENT);
         name = "Dynamite: 1 rock";
@@ -137,8 +157,7 @@ static void drawRow(uint8_t r) {
         fmtInt(p, dynamite);
     } else {
         uint8_t type = SHOP_ENTITIES[r];
-        static const uint8_t *const ICONS[] = {SPR_CONVEYOR, SPR_DRILL, SPR_SMELTER, SPR_CRUSHER};
-        gfx_blit(ICONS[r], 6, y + 3, 8, 8, SPRITE_TRANSPARENT);
+        gfx_blit(SHOP_ICONS[r], 6, y + 3, 8, 8, SPRITE_TRANSPARENT);
         name = entityName(type);
         price = entityPrice(type);
         p = fmtStr(buf, "have ");
@@ -152,6 +171,9 @@ static void drawRow(uint8_t r) {
     }
     gfx_text(20, y + 6, name, C_WHITE);
     gfx_text(20, y + 12, buf, C_METAL);
+    if (r == SHOP_ROW_BELTS && !beltUpgradeForSale()) {
+        return; // nothing more to buy
+    }
     char pb[12];
     fmtMoney(pb, price);
     gfx_text(117 - gfx_textWidth(pb), y + 9, pb, money >= price ? C_GOLD : C_RED);

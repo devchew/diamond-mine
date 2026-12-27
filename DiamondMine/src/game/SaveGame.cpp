@@ -6,7 +6,7 @@
 
 // Our records among the ones of every game ever on the console; bump the version when SaveData changes.
 static const uint32_t SAVE_MAGIC = save::magic("DMIN");
-#define SAVE_VERSION 3 // 2: machines as a list; 3: dynamite and the rocks blown up
+#define SAVE_VERSION 4 // 2: machines as a list; 3: dynamite and the rocks blown up; 4: splitter, belt level, ore hints
 
 // Autosave at most this often while something changes: each save wears the flash a little.
 #define AUTOSAVE_FRAMES (60 * 60) // 1 min at 60 FPS

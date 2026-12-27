@@ -7,6 +7,7 @@ uint8_t stock[ENTITY_TYPE_COUNT];
 bool shopUnlocked = false;
 bool gameDirty = false;
 uint8_t dynamite = 0;
+uint8_t beltLevel = 0;
 
 #define START_CONVEYORS 12
 #define START_DRILLS 1
@@ -14,6 +15,10 @@ uint8_t dynamite = 0;
 #define CONTRACT_OFFER_AT 5 // coal sold before the first contract is offered
 #define DYNAMITE_AFTER 3    // contracts done before the shop sells dynamite (the late game: silver, diamonds)
 #define DYNAMITE_PRICE 150
+#define BELT_UPGRADE_AFTER 2 // contracts done before the shop sells faster belts
+
+static const uint8_t BELT_SPEEDS[BELT_LEVELS] = {4, 6, 8};          // 64, ~43, 32 frames a cell
+static const uint16_t BELT_UPGRADE_PRICES[BELT_LEVELS - 1] = {800, 2500}; // to level 1, to level 2
 
 // ---- Contracts: one after another; finishing one pays its bonus and offers the next. ----
 
@@ -32,13 +37,13 @@ static const Contract CONTRACTS[] = {
      "CONTRACT", "A power plant needs\n100 coal. Deliver it and\nget a $150 bonus.",
      "CONTRACT DONE", "Bonus: $150!\nThe SMELTER is in the\nshop now: it makes bars,\nworth much more than ore."},
     {ITEM_IRON_BAR, 20, 300,
-     "CONTRACT", "A factory wants 20 iron\nbars, for $300. Feed iron\nore into the back of a\nSMELTER.",
+     "CONTRACT", "A factory wants 20 iron\nbars, for $300. Put a\ndrill on iron ore.",
      "CONTRACT DONE", "Bonus: $300!"},
     {ITEM_COPPER_BAR, 20, 500,
-     "CONTRACT", "Wire makers need 20\ncopper bars, for $500.\nBuy more land to find\ncopper ore.",
+     "CONTRACT", "Wire makers need 20\ncopper bars, for $500.\nNo copper ore yet? It\nis on the land for sale.",
      "CONTRACT DONE", "Bonus: $500!"},
     {ITEM_SILVER_BAR, 10, 800,
-     "CONTRACT", "A jeweller wants 10\nsilver bars, for $800.\nSilver ore lies further\non: CRUSH it, then smelt.",
+     "CONTRACT", "A jeweller wants 10\nsilver bars, for $800.\nSilver ore lies further\non your plot.",
      "CONTRACT DONE", "Bonus: $800!\nNo more contracts. They\nsay the diamonds are at\nthe very end of your\nplot: go and get them!"},
 };
 #define CONTRACT_COUNT (sizeof(CONTRACTS) / sizeof(CONTRACTS[0]))
@@ -59,6 +64,39 @@ static StoryStep step = STEP_FIRST_SALE;
 static uint16_t delivered[ITEM_TYPE_COUNT]; // items sold, all time
 static bool oreSeen[ITEM_TYPE_COUNT];       // ore of each kind on land the player owns
 static bool won = false;                    // a diamond has been sold: the goal of the game
+static uint16_t oreDrilled = 0;             // bit per ITEM_*: a drill was built on that ore
+static uint16_t oreHinted = 0;              // bit per ITEM_*: the hint on that ore has been shown
+
+#define ORE_BIT(item) ((uint16_t)(1u << (item)))
+
+// ---- Hints: what to do with an ore, told when the first drill goes on it (and its machine is in the shop). ----
+
+struct OreHint {
+    uint8_t ore;
+    const char *title;
+    const char *text;
+};
+
+static const OreHint ORE_HINTS[] = {
+    {ITEM_IRON_ORE, "IRON ORE", "Iron ore sells for little.\nFeed it into the back of\na SMELTER: iron bars pay\nfour times as much."},
+    {ITEM_COPPER_ORE, "COPPER ORE", "Copper ore: smelt it into\ncopper bars, worth four\ntimes as much."},
+    {ITEM_SILVER_ORE, "SILVER ORE", "Silver ore must first go\nthrough a CRUSHER, then a\nsmelter. The crusher is\nin the shop now."},
+};
+#define ORE_HINT_COUNT (sizeof(ORE_HINTS) / sizeof(ORE_HINTS[0]))
+
+static void updateHints() {
+    if (!entityUnlocked(ENTITY_SMELTER)) {
+        return; // every hint needs a smelter: they wait for it
+    }
+    for (uint8_t i = 0; i < ORE_HINT_COUNT; i++) {
+        uint16_t bit = ORE_BIT(ORE_HINTS[i].ore);
+        if ((oreDrilled & bit) && !(oreHinted & bit)) {
+            oreHinted |= bit;
+            gameDirty = true;
+            dialogPush(ORE_HINTS[i].title, ORE_HINTS[i].text);
+        }
+    }
+}
 
 static void startContract(uint8_t index) {
     contract = index;
@@ -78,10 +116,11 @@ static void discoverOre(bool announce) {
             if (!announce) {
                 continue;
             }
+            // What to do with it is told once a drill is on it (updateHints).
             if (ore == ITEM_COPPER_ORE) {
-                dialogPush("NEW ORE", "Copper ore! Smelt it into\ncopper bars.");
+                dialogPush("NEW ORE", "Copper ore on the new\nland!");
             } else if (ore == ITEM_SILVER_ORE) {
-                dialogPush("NEW ORE", "Silver ore! It must go\nthrough a CRUSHER, then a\nsmelter. The crusher is\nin the shop now.");
+                dialogPush("NEW ORE", "Silver ore on the new\nland!");
             } else if (ore == ITEM_DIAMOND) {
                 dialogPush("DIAMONDS!", "You found them at last!\nPut a drill on them and\ndeliver one to the bay.");
             } else {
@@ -100,6 +139,9 @@ void initGame() {
     stock[ENTITY_DRILL] = START_DRILLS;
     shopUnlocked = false;
     dynamite = 0;
+    beltLevel = 0;
+    oreDrilled = 0;
+    oreHinted = 0;
     contract = CONTRACT_NONE;
     contractsDone = 0;
     contractProgress = 0;
@@ -132,6 +174,9 @@ void gameGetState(GameState &s) {
     s.mapHeight = currentMapHeight;
     s.flags = (shopUnlocked ? GAME_FLAG_SHOP : 0) | (won ? GAME_FLAG_WON : 0);
     s.dynamite = dynamite;
+    s.beltLevel = beltLevel;
+    s.oreDrilled = oreDrilled;
+    s.oreHinted = oreHinted;
 }
 
 void gameSetState(const GameState &s) {
@@ -151,6 +196,9 @@ void gameSetState(const GameState &s) {
     shopUnlocked = s.flags & GAME_FLAG_SHOP;
     won = s.flags & GAME_FLAG_WON;
     dynamite = s.dynamite;
+    beltLevel = s.beltLevel < BELT_LEVELS ? s.beltLevel : BELT_LEVELS - 1;
+    oreDrilled = s.oreDrilled;
+    oreHinted = s.oreHinted;
     discoverOre(false); // ore on the land already bought is no news
     gameDirty = false;
 }
@@ -173,6 +221,8 @@ void updateGame() {
         shopUnlocked = true;
         dialogPush("SHOP OPEN", "Money in the bank! Press\nSTART to buy belts,\ndrills and more land.");
     }
+
+    updateHints();
 
     if (!won && delivered[ITEM_DIAMOND]) {
         won = true;
@@ -236,6 +286,9 @@ bool gameBuild(int x, int y, uint8_t entityType) {
     }
     stock[entityType]--;
     gameDirty = true;
+    if (entityType == ENTITY_DRILL) {
+        oreDrilled |= ORE_BIT(mapTileOre(tile));
+    }
     if (oldType != ENTITY_NONE && stock[oldType] < UINT8_MAX) {
         stock[oldType]++;
     }
@@ -260,9 +313,10 @@ bool entityUnlocked(uint8_t entityType) {
     case ENTITY_DRILL:
         return true;
     case ENTITY_SMELTER:
+    case ENTITY_SPLITTER:
         return contractsDone >= 1;
     case ENTITY_CRUSHER:
-        return oreSeen[ITEM_SILVER_ORE]; // when the first silver is on the player's land
+        return oreHinted & ORE_BIT(ITEM_SILVER_ORE); // with the hint on the first drill on silver
     default:
         return false;
     }
@@ -278,6 +332,8 @@ uint16_t entityPrice(uint8_t entityType) {
         return 60;
     case ENTITY_CRUSHER:
         return 80;
+    case ENTITY_SPLITTER:
+        return 20;
     default:
         return 0;
     }
@@ -308,6 +364,32 @@ bool gameBuyDynamite() {
     }
     money -= DYNAMITE_PRICE;
     dynamite++;
+    gameDirty = true;
+    return true;
+}
+
+uint8_t beltSpeed() {
+    return BELT_SPEEDS[beltLevel < BELT_LEVELS ? beltLevel : BELT_LEVELS - 1];
+}
+
+bool beltUpgradeUnlocked() {
+    return contractsDone >= BELT_UPGRADE_AFTER;
+}
+
+bool beltUpgradeForSale() {
+    return beltLevel + 1 < BELT_LEVELS;
+}
+
+uint16_t beltUpgradePrice() {
+    return BELT_UPGRADE_PRICES[beltUpgradeForSale() ? beltLevel : BELT_LEVELS - 2];
+}
+
+bool gameBuyBeltUpgrade() {
+    if (!beltUpgradeUnlocked() || !beltUpgradeForSale() || money < beltUpgradePrice()) {
+        return false;
+    }
+    money -= beltUpgradePrice();
+    beltLevel++;
     gameDirty = true;
     return true;
 }

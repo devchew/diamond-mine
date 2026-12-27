@@ -9,6 +9,10 @@ extern int32_t money;
 extern uint8_t stock[ENTITY_TYPE_COUNT];
 extern bool shopUnlocked; // the shop opens once the first money is in
 extern uint8_t dynamite;  // sticks in stock: each blows up one rock
+extern uint8_t beltLevel; // belt upgrades bought: 0 .. BELT_LEVELS - 1
+#define BELT_LEVELS 3
+// Progress a frame of items on belts (and ramps, splitters) at the current beltLevel: 256 = a cell.
+uint8_t beltSpeed();
 
 void initGame(); // after initMap and initEntities: starting stock and the intro
 
@@ -27,6 +31,9 @@ struct GameState {
     uint8_t mapHeight;
     uint8_t flags; // GAME_FLAG_*
     uint8_t dynamite;
+    uint8_t beltLevel;
+    uint16_t oreDrilled; // bit per ITEM_*: a drill has been built on that ore
+    uint16_t oreHinted;  // bit per ITEM_*: what to do with that ore has been told
 };
 #define GAME_FLAG_SHOP 1
 #define GAME_FLAG_WON 2
@@ -52,6 +59,12 @@ bool gameBuyEntity(uint8_t entityType);
 bool dynamiteUnlocked();
 uint16_t dynamitePrice();
 bool gameBuyDynamite();
+
+// Faster belts: the next level, while there is one.
+bool beltUpgradeUnlocked();
+bool beltUpgradeForSale();
+uint16_t beltUpgradePrice();
+bool gameBuyBeltUpgrade();
 // Blows up the rock at (x, y) with a stick from stock. Says why not in a toast.
 bool gameBlast(int x, int y);
 

@@ -8,13 +8,15 @@ It starts from the official `Hello` example.
 You bought a narrow but very long plot; you can only afford its first metres, and the diamonds lie at its far end.
 Drills mine the ore under them (coal, iron, copper, silver, diamonds), belts carry it to a ramp of the loading bay at
 the top, and the bay sells everything it gets. Contracts pay a bonus; a smelter turns ore into bars worth more, and
-silver must go through a crusher first; the shop sells machines and the next rows of land. Selling the first diamond wins.
+silver must go through a crusher first (each machine tells what an ore is for when the first drill goes on it); a
+splitter shares one belt out to its left, front and right. The shop sells machines, faster belts and the next rows of
+land; the mine keeps working while it is open. Selling the first diamond wins.
 Rocks block the land under them until late in the game, when the shop sells dynamite: pick it in the hotbar and
 press A on a rock to blow it up.
 
 | Button | In the game | In the shop / a message |
 |---|---|---|
-| D-pad | move the cursor | pick a row |
+| D-pad | move the cursor (it stops at the edges; held, it moves on by itself, faster and faster) | pick a row |
 | A | build the selected machine (or remove, on the REM slot) | buy / next |
 | hold A + D-pad | lay a line of belts, each pointing the way you go (on REM: remove along the way) | |
 | B | rotate the machine under the cursor | close the shop |
@@ -26,7 +28,7 @@ something changes. It keeps the progress and the machines with their directions;
 *New game* at the bottom of the shop (A twice) starts over.
 
 The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items), `map/`, `entities/`
-(drill, conveyor, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (cursor and hotbar, messages, shop).
+(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (cursor and hotbar, messages, shop).
 
 ## Prerequisites
 

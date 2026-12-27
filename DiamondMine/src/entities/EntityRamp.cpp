@@ -1,4 +1,5 @@
 #include "EntityRamp.h"
+#include "EntityConveyor.h"
 #include "../game/Game.h"
 #include "../map/Map.h"
 #include "../sprites/loading_bay.h"
@@ -10,7 +11,7 @@
 
 uint16_t loadingBayItems[ITEM_TYPE_COUNT];
 
-#define RAMP_SPEED 4   // progress per frame, as a belt: an item leaves the belt and goes on at its pace
+// Progress per frame: beltSpeed(), as a belt: an item leaves the belt and goes on at its pace.
 #define RAMP_DOOR_Y 10 // the warehouse door: the item is hidden above this row of the ramp sprite
 #define RAMP_GONE 176  // progress at which the item is wholly through the door: its bottom edge above RAMP_DOOR_Y
 
@@ -18,7 +19,7 @@ static void entityRampInit(Entity &entity) {
     entity.direction = 0; // always faces up, into the bay; the next belt placed points up too
     entity.sprite = SPR_RAMP[0];
     entity.spriteFrames = SPR_RAMP_FRAMES;
-    entity.animTicks = 16; // its belt runs with the belts (CONVEYOR_ANIM_TICKS)
+    entity.animTicks = conveyorAnimTicks(); // its belt runs with the belts
     entity.actionName = nullptr; // nothing to rotate
     entity.ioDirection = IO_IN(2);
 }
@@ -45,15 +46,17 @@ static bool entityRampAccept(Entity &entity, uint8_t itemType, uint8_t fromSide)
 }
 
 static void entityRampUpdate(Entity &entity) {
+    const uint8_t speed = beltSpeed();
+    entity.animTicks = conveyorAnimTicks();
     for (uint8_t i = 0; i < MAX_ITEM_SLOTS; i++) {
         ItemSlot &s = entity.itemSlots[i];
         if (s.itemType == ITEM_NONE) {
             continue;
         }
-        if (s.progress >= RAMP_GONE - RAMP_SPEED) {
+        if (s.progress >= RAMP_GONE - speed) {
             s = ItemSlot{}; // through the door
         } else {
-            s.progress += RAMP_SPEED;
+            s.progress += speed;
         }
     }
 }
