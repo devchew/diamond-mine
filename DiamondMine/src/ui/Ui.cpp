@@ -128,6 +128,8 @@ static void drawInfo() {
             p = fmtStr(p, " on ");
             fmtStr(p, mapTileName(tile));
         }
+    } else if (tile == MAP_EMPTY) {
+        return; // plain earth: nothing worth saying
     } else {
         fmtStr(buf, tile == MAP_STONE ? "Rock" : mapTileName(tile));
     }

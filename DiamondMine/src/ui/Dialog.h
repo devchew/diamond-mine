@@ -2,7 +2,10 @@
 #include <stdint.h>
 
 // Story messages: a box over the game, one at a time, closed with A. The game waits while one is open.
-// The text has its own line breaks ('\n'): at most 26 characters a line and 5 lines.
+// The text has its own line breaks ('\n'): at most DIALOG_COLS characters a line and DIALOG_ROWS lines
+// (the built-in 5x7 font in a box of nearly the whole screen).
+#define DIALOG_COLS 19
+#define DIALOG_ROWS 7
 // title and text must stay valid (string literals).
 void dialogPush(const char *title, const char *text);
 bool dialogActive();

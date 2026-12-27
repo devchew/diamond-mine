@@ -34,17 +34,17 @@ struct Contract {
 
 static const Contract CONTRACTS[] = {
     {ITEM_COAL, 100, 150,
-     "CONTRACT", "A power plant needs\n100 coal. Deliver it and\nget a $150 bonus.",
-     "CONTRACT DONE", "Bonus: $150!\nThe SMELTER is in the\nshop now: it makes bars,\nworth much more than ore."},
+     "CONTRACT", "A power plant needs\n100 coal. Deliver\nit and get a $150\nbonus.",
+     "CONTRACT DONE", "Bonus: $150!\nThe SMELTER is in\nthe shop now: it\nmakes bars, worth\nmuch more than ore."},
     {ITEM_IRON_BAR, 20, 300,
-     "CONTRACT", "A factory wants 20 iron\nbars, for $300. Put a\ndrill on iron ore.",
+     "CONTRACT", "A factory wants 20\niron bars, for\n$300. Put a drill\non iron ore.",
      "CONTRACT DONE", "Bonus: $300!"},
     {ITEM_COPPER_BAR, 20, 500,
-     "CONTRACT", "Wire makers need 20\ncopper bars, for $500.\nNo copper ore yet? It\nis on the land for sale.",
+     "CONTRACT", "Wire makers need 20\ncopper bars, for\n$500. No copper ore\nyet? It is on the\nland for sale.",
      "CONTRACT DONE", "Bonus: $500!"},
     {ITEM_SILVER_BAR, 10, 800,
-     "CONTRACT", "A jeweller wants 10\nsilver bars, for $800.\nSilver ore lies further\non your plot.",
-     "CONTRACT DONE", "Bonus: $800!\nNo more contracts. They\nsay the diamonds are at\nthe very end of your\nplot: go and get them!"},
+     "CONTRACT", "A jeweller wants 10\nsilver bars, for\n$800. Silver ore\nlies further on\nyour plot.",
+     "CONTRACT DONE", "Bonus: $800!\nNo more contracts.\nThey say the\ndiamonds are at the\nvery end of your\nplot: go and get\nthem!"},
 };
 #define CONTRACT_COUNT (sizeof(CONTRACTS) / sizeof(CONTRACTS[0]))
 #define CONTRACT_NONE 0xFF
@@ -78,9 +78,9 @@ struct OreHint {
 };
 
 static const OreHint ORE_HINTS[] = {
-    {ITEM_IRON_ORE, "IRON ORE", "Iron ore sells for little.\nFeed it into the back of\na SMELTER: iron bars pay\nfour times as much."},
-    {ITEM_COPPER_ORE, "COPPER ORE", "Copper ore: smelt it into\ncopper bars, worth four\ntimes as much."},
-    {ITEM_SILVER_ORE, "SILVER ORE", "Silver ore must first go\nthrough a CRUSHER, then a\nsmelter. The crusher is\nin the shop now."},
+    {ITEM_IRON_ORE, "IRON ORE", "Iron ore sells for\nlittle. Feed it\ninto the back of a\nSMELTER: iron bars\npay four times as\nmuch."},
+    {ITEM_COPPER_ORE, "COPPER ORE", "Copper ore: smelt\nit into copper\nbars, worth four\ntimes as much."},
+    {ITEM_SILVER_ORE, "SILVER ORE", "Silver ore must\nfirst go through a\nCRUSHER, then a\nsmelter. The\ncrusher is in the\nshop now."},
 };
 #define ORE_HINT_COUNT (sizeof(ORE_HINTS) / sizeof(ORE_HINTS[0]))
 
@@ -118,11 +118,11 @@ static void discoverOre(bool announce) {
             }
             // What to do with it is told once a drill is on it (updateHints).
             if (ore == ITEM_COPPER_ORE) {
-                dialogPush("NEW ORE", "Copper ore on the new\nland!");
+                dialogPush("NEW ORE", "Copper ore on the\nnew land!");
             } else if (ore == ITEM_SILVER_ORE) {
-                dialogPush("NEW ORE", "Silver ore on the new\nland!");
+                dialogPush("NEW ORE", "Silver ore on the\nnew land!");
             } else if (ore == ITEM_DIAMOND) {
-                dialogPush("DIAMONDS!", "You found them at last!\nPut a drill on them and\ndeliver one to the bay.");
+                dialogPush("DIAMONDS!", "You found them at\nlast! Put a drill\non them and deliver\none to the bay.");
             } else {
                 dialogPush("NEW ORE", itemName(ore));
             }
@@ -153,10 +153,10 @@ void initGame() {
     won = false;
     discoverOre(false);
 
-    dialogPush("DIAMOND MINE", "You are an engineer and\nyou have just bought a\nplot of land: narrow, but\nvery, very long.");
-    dialogPush("DIAMOND MINE", "You can only afford the\nfirst few metres of it.\nBut somewhere at its far\nend lie DIAMONDS.");
-    dialogPush("FIRST STEPS", "Put the DRILL on coal,\nfacing a ramp (orange) of\nthe loading bay. BELTS\ncarry what it mines. The\nbay sells it all.");
-    dialogPush("CONTROLS", "D-pad: move   A: build\nHold A + D-pad: a line of\nbelts   B: rotate\nSELECT: pick the machine");
+    dialogPush("DIAMOND MINE", "You are an engineer\nand you have just\nbought a plot of\nland: narrow, but\nvery, very long.");
+    dialogPush("DIAMOND MINE", "You can only afford\nthe first few\nmetres of it. But\nsomewhere at its\nfar end lie\nDIAMONDS.");
+    dialogPush("FIRST STEPS", "Put the DRILL on\ncoal, facing a ramp\n(orange) of the\nloading bay. BELTS\ncarry what it\nmines. The bay\nsells it all.");
+    dialogPush("CONTROLS", "D-pad: move\nA: build\nHold A + D-pad:\n  a line of belts\nB: rotate\nSELECT: pick the\n  machine");
 }
 
 void gameGetState(GameState &s) {
@@ -207,7 +207,7 @@ void updateGame() {
     if (step == STEP_FIRST_SALE) {
         for (int i = 1; i < ITEM_TYPE_COUNT; i++) {
             if (delivered[i]) {
-                dialogPush("SOLD!", "Your first load is sold.\nKeep it coming: every\nitem pays.");
+                dialogPush("SOLD!", "Your first load is\nsold. Keep it\ncoming: every item\npays.");
                 step = STEP_CONTRACT_OFFER;
                 break;
             }
@@ -219,14 +219,14 @@ void updateGame() {
 
     if (!shopUnlocked && money >= SHOP_OPEN_MONEY) {
         shopUnlocked = true;
-        dialogPush("SHOP OPEN", "Money in the bank! Press\nSTART to buy belts,\ndrills and more land.");
+        dialogPush("SHOP OPEN", "Money in the bank!\nPress START to buy\nbelts, drills and\nmore land.");
     }
 
     updateHints();
 
     if (!won && delivered[ITEM_DIAMOND]) {
         won = true;
-        dialogPush("YOU ARE RICH!", "Your first diamond is\nsold: the mine is made.\nThanks for playing!\nKeep mining if you like.");
+        dialogPush("YOU ARE RICH!", "Your first diamond\nis sold: the mine\nis made. Thanks for\nplaying! Keep\nmining if you like.");
     }
 
     if (contract != CONTRACT_NONE && contractProgress >= CONTRACTS[contract].amount) {
@@ -235,7 +235,7 @@ void updateGame() {
         dialogPush(c.doneTitle, c.done);
         contractsDone++;
         if (contractsDone == DYNAMITE_AFTER) {
-            dialogPush("DYNAMITE", "The shop sells DYNAMITE\nnow. Pick it with SELECT\nand press A on a rock to\nblow it up and free the\nland under it.");
+            dialogPush("DYNAMITE", "The shop sells\nDYNAMITE now. Pick\nit with SELECT and\npress A on a rock\nto blow it up and\nfree the land under\nit.");
         }
         if (contract + 1u < CONTRACT_COUNT) {
             startContract(contract + 1);
