@@ -21,6 +21,18 @@
       "x": 0,
       "y": 0,
       "id": "emy03why41"
+    },
+    {
+      "type": "text",
+      "text": "Text",
+      "font": null,
+      "color": 1,
+      "scale": 1,
+      "align": "left",
+      "x": 22,
+      "y": 61,
+      "param": "",
+      "id": "emy0p4ug70"
     }
   ]
 }

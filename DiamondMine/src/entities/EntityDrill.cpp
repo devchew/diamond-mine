@@ -12,7 +12,7 @@ static const uint8_t *const DRILL_SPRITES[4] = {
     SPR_DRILL_D[0],
     SPR_DRILL_L[0],
 };
-#define DRILL_ANIM_TICKS 4 // the bit turns while it drills; it stands still while its output waits
+#define DRILL_ANIM_TICKS 10 // the bit turns while it drills; it stands still while its output waits
 
 // drill only outputs in the direction it is facing, so it accepts nothing.
 static void entityDrillInit(Entity &entity) {

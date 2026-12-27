@@ -3,7 +3,7 @@
 #include "../../config.h"
 #include "../game/Items.h"
 
-#define MAX_ENTITIES 64
+#define MAX_ENTITIES 80
 
 #define ENTITY_NONE 0
 #define ENTITY_CONVEYOR 1
