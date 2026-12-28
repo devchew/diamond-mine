@@ -47,6 +47,11 @@ constexpr uint8_t OUTPUT_LEFT = 8;  // b00001000
 static const int8_t DIR_DX[4] = {0, 1, 0, -1};
 static const int8_t DIR_DY[4] = {-1, 0, 1, 0};
 
+// Sprites that are mirror images of others are not kept in flash: the other one is drawn mirrored.
+#define FLIP_NONE 0
+#define FLIP_H 1 // left <-> right: a machine facing left, from the one facing right
+#define FLIP_V 2 // top <-> bottom: facing down, from the one facing up
+
 struct Entity {
     uint8_t type = ENTITY_NONE;
     uint8_t x = 0, y = 0;
@@ -60,6 +65,7 @@ struct Entity {
 
     ItemSlot itemSlots[MAX_ITEM_SLOTS];
     uint8_t ioDirection = ItemDirection::NONE; // Direction from which items are accepted
+    uint8_t flip = FLIP_NONE;                  // FLIP_*: how `sprite` is mirrored when drawn (last: fits in the padding)
 };
 
 struct EntityBehavior {

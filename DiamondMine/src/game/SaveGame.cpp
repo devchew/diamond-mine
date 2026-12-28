@@ -97,11 +97,24 @@ void saveGameNow() {
     saveRequested = true;
 }
 
-void newGame() {
+// An empty plot, whatever was there before.
+static void clearGame() {
     dialogClear();
     initMap();
     initEntities();
     initUi();
+    gameDirty = false;
+}
+
+void startGame() {
+    clearGame();
+    if (!loadGame()) {
+        initGame();
+    }
+}
+
+void newGame() {
+    clearGame();
     initGame();
     saveRequested = true; // the old save is gone at once
 }

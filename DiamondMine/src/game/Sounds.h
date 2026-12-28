@@ -1,5 +1,5 @@
 #pragma once
-#include <chgame/Audio.h>
+#include <stdint.h>
 
 // The sound effects and jingles, over the music (audio/AtmSynth.h). They play one at a time: one of
 // lower priority than the one playing is dropped, any other cuts it off (Sounds.cpp).

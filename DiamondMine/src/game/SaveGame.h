@@ -5,9 +5,11 @@
 // and every machine the player built, with the way it faces. Items on belts and in machines are not
 // kept: they start empty after a load.
 
-// At start-up, after initMap, initEntities and initUi: puts the saved game back. false if there is none
-// (then start a new one with initGame).
+// After initMap, initEntities and initUi: puts the saved game back, with its settings. false if there is none.
 bool loadGame();
+
+// From the title screen: clears its scene away, then the saved game, or a new one with the intro.
+void startGame();
 
 // Once a frame, between gfx_wait() and the next flush (flash is written through CHGfx's scratch buffer):
 // saves when a save was asked for, or every so often while the game changes (gameDirty).

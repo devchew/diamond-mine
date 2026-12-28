@@ -6,6 +6,7 @@
 #include "src/game/SaveGame.h"
 #include "src/game/Sounds.h"
 #include "src/map/Map.h"
+#include "src/ui/Title.h"
 #include "src/ui/Ui.h"
 
 void setup() {
@@ -22,9 +23,7 @@ void setup() {
     initMap();
     initEntities();
     initUi();
-    if (!loadGame()) { // the saved game, or a new one
-        initGame();    // after the map and the entities: the intro and the starting stock
-    }
+    openTitle(loadGame()); // loaded here for its settings (sound); START loads it again, or starts a new game
     chgame.setFrameRate(60);
 }
 
@@ -35,10 +34,15 @@ void loop() {
     }
     chgame.pollButtons();
 
-    updateUi();
-    if (!uiPaused()) {
-        updateEntities();
-        updateGame(); // may open a dialog: the game waits from the next frame
+    if (titleOpen()) {
+        updateEntities(); // the mine behind the title
+        updateTitle();    // START: the game, from the next frame
+    } else {
+        updateUi();
+        if (!uiPaused()) {
+            updateEntities();
+            updateGame(); // may open a dialog: the game waits from the next frame
+        }
     }
     updateMap();
     pal::tick();
@@ -51,6 +55,11 @@ void loop() {
         return;
     }
     gfx_wait(); // the last frame has gone out: draw the next
+    if (titleOpen()) {
+        drawTitle(); // no updateSave: its mine must never land in the save
+        gfx_flushAsync();
+        return;
+    }
     updateSave(); // writes flash through CHGfx's scratch buffer: only while no flush runs
     pal::commit();
     gfx_clear(C_BLACK);

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "kind": "single",
+  "w": 16,
+  "h": 16,
+  "frames": [
+    [
+      "fffddddddddddfff",
+      "ffdccecccceccdff",
+      "fdccceccccecccdf",
+      "dccceccccccecccd",
+      "deeeeeeeeeeeeeed",
+      "fdccecccccceccdf",
+      "fdccecccccceccdf",
+      "ffdccecccceccdff",
+      "fffdceccccecdfff",
+      "fffdceccccecdfff",
+      "ffffdceccecdffff",
+      "ffffdceccecdffff",
+      "fffffdeccedfffff",
+      "ffffffdeedffffff",
+      "ffffffdeedffffff",
+      "fffffffddfffffff"
+    ]
+  ]
+}

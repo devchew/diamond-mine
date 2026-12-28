@@ -404,10 +404,10 @@ static void __attribute__((noinline)) tick(uint8_t n) {
     active = 0x0F;
 }
 
-// ---- Effects: audio::Step lists, as the library plays them ----
+// ---- Effects: lists of steps ----
 
-static const audio::Effect *effects;
-static const audio::Step *volatile fxSteps = nullptr;
+static const Effect *effects;
+static const Step *volatile fxSteps = nullptr;
 static uint8_t fxCount, fxIndex, fxFlags;
 static uint16_t fxTime;
 static uint16_t fxFreq, fxPhase, fxLevel; // level 0: a rest, or nothing playing
@@ -419,14 +419,14 @@ static void __attribute__((noinline)) sfxTick() {
         fxLevel = 0;
         return;
     }
-    const audio::Step &st = fxSteps[fxIndex];
+    const Step &st = fxSteps[fxIndex];
     int hz = st.hz * 20, ms = st.ms * 2;
     if (hz && st.endHz) {
         hz += (st.endHz * 20 - hz) * fxTime / ms;
     }
     fxFreq = (uint32_t)hz * 4295 >> 10; // * 65536 / SAMPLE_HZ
-    fxLevel = !hz ? 0 : fxFlags & audio::SOFT ? SFX_LEVEL_SOFT
-                                              : SFX_LEVEL;
+    fxLevel = !hz ? 0 : fxFlags & SOFT ? SFX_LEVEL_SOFT
+                                       : SFX_LEVEL;
     if (++fxTime >= ms) {
         fxTime = 0;
         if (++fxIndex >= fxCount) {
@@ -449,7 +449,7 @@ static inline __attribute__((always_inline)) uint32_t square(uint16_t &phase, ui
 }
 
 static inline __attribute__((always_inline)) uint32_t sfxSample() {
-    if (!(fxFlags & ATM_NOISE)) {
+    if (!(fxFlags & NOISE)) {
         return square(fxPhase, fxFreq, fxLevel, 0x8000);
     }
     uint16_t before = fxPhase;
@@ -500,7 +500,7 @@ extern "C" RAMFUNC(atmMixer) void TIM3_IRQHandler(void) {
 
 static bool enabled = false;
 
-void begin(const audio::Effect *e) {
+void begin(const Effect *e) {
     effects = e;
     initTimers();
     setOn(true);
@@ -546,7 +546,7 @@ void play(const uint8_t *song) {
 }
 
 void sfx(uint8_t id) {
-    const audio::Effect &e = effects[id];
+    const Effect &e = effects[id];
     if (!enabled || (fxSteps && (e.flags & 15) < (fxFlags & 15))) {
         return;
     }
