@@ -1,21 +1,20 @@
 #pragma once
 #include <stdint.h>
 #include "../../config.h"
+#include "../game/Items.h"
 
-#define MAX_ENTITIES 64
+#define MAX_ENTITIES 80
 
 #define ENTITY_NONE 0
 #define ENTITY_CONVEYOR 1
 #define ENTITY_DRILL 2
-#define ENTITY_CRUSHER 3
+#define ENTITY_SMELTER 3    // ore -> bars
 #define ENTITY_RAMP 4       // delivers items into the loading bay
-#define ENTITY_TYPE_COUNT 5 // keep = last ENTITY_* + 1
+#define ENTITY_CRUSHER 5    // crushes ore that must be crushed before smelting (silver)
+#define ENTITY_SPLITTER 6   // one belt in at the back, out in turn to the left and the right
+#define ENTITY_TYPE_COUNT 7 // keep = last ENTITY_* + 1
 
 #define DEMOLISH_ENTITY 0xFF // Special value for removing an entity
-
-#define ITEM_NONE 0
-#define ITEM_STONE 1
-#define ITEM_TYPE_COUNT 2 // keep = last ITEM_* + 1
 
 #define MAX_ITEM_SLOTS 2 // Max number of item slots per entity
 
@@ -52,7 +51,11 @@ struct Entity {
     uint8_t type = ENTITY_NONE;
     uint8_t x = 0, y = 0;
     uint8_t direction = 0;            // 0: up, 1: right, 2: down, 3: left
-    const uint8_t *sprite = nullptr;  // Pointer to the sprite data for this entity
+    const uint8_t *sprite = nullptr;  // Pointer to the sprite data for this entity: frame 0 of an animated one (SPR_X[0])
+    uint8_t idleFrames = 1;           // the first frames of `sprite`, looped while not working; 0 = holds the first working frame
+    uint8_t workingFrames = 0;        // the frames after them, looped while working; 0 = looks the same as idle
+    uint8_t animTicks = 0;            // game frames per working frame, 0 = holds the first one; the idle ones run at beltAnimTicks
+    bool working = false;             // which of the two loops is drawn
     const char *actionName = nullptr; // Name of the action, if any
 
     ItemSlot itemSlots[MAX_ITEM_SLOTS];
@@ -71,8 +74,15 @@ struct EntityBehavior {
     void (*drawOverlay)(Entity &e); // drawn after every entity, e.g. items on belts
 };
 
-// Shared draw: blits entity.sprite at the entity's cell. Use as EntityBehavior::draw.
+// Bytes of one 16x16 frame of a sprite (4 bpp).
+#define SPRITE_FRAME_BYTES (GRID_SIZE * GRID_SIZE / 2)
+// Shared draw: blits entity.sprite at the entity's cell, its frame picked from the idle or the working ones
+// by the game's frame count, so every entity at the same pace is in step (belts line up). Use as EntityBehavior::draw.
 void entityDrawSprite(Entity &entity);
+// Alt mode (altMode, Game.h) only, for a drawOverlay: a progress bar along the bottom of the cell,
+// `done` of `total`; and a red dot in its top right corner for an output that is stuck.
+void entityDrawProgress(const Entity &entity, uint16_t done, uint16_t total);
+void entityDrawBlocked(const Entity &entity);
 
 extern Entity entities[MAX_ENTITIES];
 
@@ -82,9 +92,14 @@ extern uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 void initEntities();
 // Whether an entity of `entityType` may be built on a map tile of `tileType` (MAP_*).
 bool canPlaceEntity(uint8_t tileType, uint8_t entityType);
-// Places the entity at (x, y), replacing what is there; does nothing if canPlaceEntity says no.
-void placeEntity(int x, int y, uint8_t entityType);
+const char *entityName(uint8_t entityType);
+// Places the entity at (x, y), replacing what is there; false (and nothing done) if canPlaceEntity says no.
+// It faces `direction` (0 up .. 3 left), or by default the way the last placed entity faced.
+#define DIRECTION_FROM_LAST 0xFF
+bool placeEntity(int x, int y, uint8_t entityType, uint8_t direction = DIRECTION_FROM_LAST);
 void removeEntity(int x, int y);
+// Turns the entity to face `direction` (0 up .. 3 left); its items stay. The ramps keep facing up.
+void setEntityDirection(Entity &entity, uint8_t direction);
 void actionEntity(uint8_t entityIndex);
 Entity *getEntityAt(int x, int y);
 void updateEntities();
@@ -93,3 +108,5 @@ void drawEntities();
 // Hands `itemType` to the neighbour on side `dir`, if `from` outputs there, the neighbour
 // takes input from that side and has room. The only way items move between entities.
 bool entityPush(Entity &from, uint8_t dir, uint8_t itemType);
+// Whether entityPush would take the item now, with nothing moved.
+bool entityCanPush(const Entity &from, uint8_t dir, uint8_t itemType);

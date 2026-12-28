@@ -1,10 +1,11 @@
 #include "EntityConveyor.h"
+#include "../game/Game.h"
 #include "../map/Map.h"
 #include "../sprites/conveyor.h"
 
 // Items on a belt: itemSlots[0] is the one in front, the next ones follow it.
 // progress is the position in the cell: 0 = entry edge, 255 = exit edge.
-#define CONVEYOR_SPEED 4 // progress per frame: 64 frames (~1 s at 60 FPS) a cell
+// Progress per frame: beltSpeed(), 4 at first (64 frames, ~1 s at 60 FPS, a cell), more with upgrades.
 #define CONVEYOR_GAP 128 // min. progress between two items: 256 / 128 = 2 items a cell
 
 // Outputs where it points, takes input from the other three sides.
@@ -14,22 +15,35 @@ static void updateIO(Entity &entity) {
 }
 
 // Sprite by [direction items come in][direction they go out]:
-// equal = straight belt, perpendicular = corner, opposite = unused.
+// equal = straight belt, perpendicular = corner, opposite = unused. Each one animated, frame 0 here.
 static const uint8_t *const CONVEYOR_SPRITES[4][4] = {
-    /* in up    */ {SPR_CONVEYOR_U, SPR_CONVEYOR_UR, nullptr, SPR_CONVEYOR_UL},
-    /* in right */ {SPR_CONVEYOR_RU, SPR_CONVEYOR_R, SPR_CONVEYOR_RD, nullptr},
-    /* in down  */ {nullptr, SPR_CONVEYOR_DR, SPR_CONVEYOR_D, SPR_CONVEYOR_DL},
-    /* in left  */ {SPR_CONVEYOR_LU, nullptr, SPR_CONVEYOR_LD, SPR_CONVEYOR_L},
+    /* in up    */ {SPR_CONVEYOR_U[0], SPR_CONVEYOR_UR[0], nullptr, SPR_CONVEYOR_UL[0]},
+    /* in right */ {SPR_CONVEYOR_RU[0], SPR_CONVEYOR_R[0], SPR_CONVEYOR_RD[0], nullptr},
+    /* in down  */ {nullptr, SPR_CONVEYOR_DR[0], SPR_CONVEYOR_D[0], SPR_CONVEYOR_DL[0]},
+    /* in left  */ {SPR_CONVEYOR_LU[0], nullptr, SPR_CONVEYOR_LD[0], SPR_CONVEYOR_L[0]},
 };
+#define CONVEYOR_FRAMES SPR_CONVEYOR_D_FRAMES
+static_assert(SPR_CONVEYOR_U_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_R_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_L_FRAMES == CONVEYOR_FRAMES &&
+                  SPR_CONVEYOR_UR_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_UL_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_RU_FRAMES == CONVEYOR_FRAMES &&
+                  SPR_CONVEYOR_RD_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_DR_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_DL_FRAMES == CONVEYOR_FRAMES &&
+                  SPR_CONVEYOR_LU_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_LD_FRAMES == CONVEYOR_FRAMES,
+              "every belt sprite has the same number of frames");
+// The pattern moves 4 px a frame (half its period, so 2 frames make the loop); at beltSpeed() an item
+// moves 4 px in this many game frames, so both go together.
+uint8_t beltAnimTicks = 0;
+void updateBeltAnimTicks() {
+    beltAnimTicks = 4 * 256 / GRID_SIZE / beltSpeed();
+}
 
 static void entityConveyorUpdate(Entity &entity) {
     ItemSlot *s = entity.itemSlots;
     if (s[0].itemType == ITEM_NONE) {
         return; // slots are kept packed: no front item, no items
     }
+    const uint8_t speed = beltSpeed();
 
     // Front item: ride to the exit edge, then wait there until the neighbour takes it.
-    s[0].progress = s[0].progress > 255 - CONVEYOR_SPEED ? 255 : s[0].progress + CONVEYOR_SPEED;
+    s[0].progress = s[0].progress > 255 - speed ? 255 : s[0].progress + speed;
     if (s[0].progress == 255 && entityPush(entity, entity.direction, s[0].itemType)) {
         for (uint8_t i = 0; i + 1 < MAX_ITEM_SLOTS; i++) {
             s[i] = s[i + 1];
@@ -41,7 +55,7 @@ static void entityConveyorUpdate(Entity &entity) {
     // The others follow, at least CONVEYOR_GAP behind the one ahead, so a jam builds up by itself.
     for (uint8_t i = 1; i < MAX_ITEM_SLOTS && s[i].itemType != ITEM_NONE; i++) {
         uint8_t limit = s[i - 1].progress >= CONVEYOR_GAP ? s[i - 1].progress - CONVEYOR_GAP : 0;
-        uint8_t next = s[i].progress > 255 - CONVEYOR_SPEED ? 255 : s[i].progress + CONVEYOR_SPEED;
+        uint8_t next = s[i].progress > 255 - speed ? 255 : s[i].progress + speed;
         if (next > limit) {
             next = limit;
         }
@@ -68,10 +82,11 @@ static bool entityConveyorAccept(Entity &entity, uint8_t itemType, uint8_t fromS
     return true;
 }
 
-// True if the conveyor on side `side` of this one points into it.
+// True if the entity on side `side` of this one outputs into it: a conveyor pointing here, a drill or
+// a smelter facing here, any machine with an output on that side (its ioDirection), not only belts.
 static bool feedsFrom(const Entity &entity, uint8_t side) {
     Entity *n = getEntityAt(entity.x + DIR_DX[side], entity.y + DIR_DY[side]);
-    return n && n->type == ENTITY_CONVEYOR && n->direction == (side + 2) % 4;
+    return n && (n->ioDirection & IO_OUT((side + 2) % 4));
 }
 
 // Direction items come in: straight unless the only feeder is on one side.
@@ -91,6 +106,7 @@ static uint8_t conveyorInput(const Entity &entity) {
 // Picks a straight or corner sprite from the neighbours, so it follows any change to them.
 static void entityConveyorDraw(Entity &entity) {
     entity.sprite = CONVEYOR_SPRITES[conveyorInput(entity)][entity.direction & 3];
+    entity.animTicks = beltAnimTicks; // follows the belt upgrades
     entityDrawSprite(entity);
 }
 
@@ -122,6 +138,10 @@ static void entityConveyorDrawItems(Entity &entity) {
 
 static void entityConveyorInit(Entity &entity) {
     entity.sprite = CONVEYOR_SPRITES[entity.direction & 3][entity.direction & 3];
+    entity.idleFrames = 0; // always working
+    entity.workingFrames = CONVEYOR_FRAMES;
+    entity.working = true;
+    entity.animTicks = beltAnimTicks; // belts always run
     entity.actionName = "Rotate";
     updateIO(entity);
 }

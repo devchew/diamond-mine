@@ -3,6 +3,40 @@
 A game for the [CHGame](https://github.com/bateske/CHGame) handheld (CH32X035 RISC-V, 128x128 LCD).
 It starts from the official `Hello` example.
 
+## How to play
+
+You bought a narrow but very long plot; you can only afford its first metres, and the diamonds lie at its far end.
+Drills mine the ore under them (coal, iron, copper, silver, diamonds), belts carry it to a ramp of the loading bay at
+the top, and the bay sells everything it gets. Contracts pay a bonus; a smelter turns ore into bars worth more, and
+silver must go through a crusher first (each machine tells what an ore is for when the first drill goes on it); a
+splitter shares one belt out to its left and right. The shop sells machines, faster belts and the next rows of
+land; the mine keeps working while it is open. Selling the first diamond wins.
+Rocks block the land under them until late in the game, when the shop sells dynamite: pick it in the hotbar and
+press A on a rock to blow it up.
+
+| Button | In the game | In the shop / the menu / a message |
+|---|---|---|
+| D-pad | move the cursor (it stops at the edges; held, it moves on by itself, faster and faster) | pick a row / an option |
+| B | build the selected machine (or remove, on the REM slot) | buy / pick in the menu |
+| hold B + D-pad | lay a line of belts, each pointing the way you go (on REM: remove along the way) | |
+| A | rotate the machine under the cursor | close the shop / close the menu / next |
+| SELECT | next machine in the hotbar | |
+| START | open the shop (after the first money) | close the shop / the menu |
+| hold START (0.5 s) | open the menu: *Save game*, *Alt mode*, *Swap A/B*, *New game* | |
+
+The game saves itself in flash (`save::` of CHGame, magic `DMIN`): when the shop closes, and once a minute while
+something changes. It keeps the progress and the machines with their directions; items on belts start empty.
+*Save game* in the menu saves at once; *New game* (B twice) starts over.
+
+*Swap A/B* (in the menu, kept in the save) turns A and B round everywhere: A builds and buys, B rotates and closes.
+
+*Alt mode* (in the menu, kept in the save) shows what the machines are doing: a green bar along the bottom of a
+drill, smelter or crusher for the item in the works, and a red dot in the corner of one whose output is stuck
+(a drill, smelter, crusher or splitter with nowhere to put its item).
+
+The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items), `map/`, `entities/`
+(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (cursor and hotbar, messages, shop, menu).
+
 ## Prerequisites
 
 - Arduino IDE 2.x (its bundled `arduino-cli` is used), or `arduino-cli` on PATH (`brew install arduino-cli` on macOS)

@@ -1,0 +1,56 @@
+{
+  "version": 2,
+  "funcName": "",
+  "offset": false,
+  "clear": 3,
+  "defaultFont": "CHGfx_Tiny3x5",
+  "notes": "",
+  "background": {
+    "image": null,
+    "opacity": 0.6,
+    "fit": "stretch",
+    "scene": null
+  },
+  "elements": [
+    {
+      "type": "sprite",
+      "sprite": "SPR_BUTTON_A",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 16,
+      "y": 52,
+      "id": "emy7hj0wf0"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_BUTTON_B",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 39,
+      "y": 52,
+      "id": "emy7hj20y1"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_BUTTON_SELECT",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 18,
+      "y": 70,
+      "id": "emy7hj3072"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_BUTTON_START",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 38,
+      "y": 70,
+      "id": "emy7hj4ld3"
+    }
+  ]
+}
