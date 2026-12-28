@@ -7,10 +7,10 @@
 
 struct Processor {
     uint8_t (*recipe)(uint8_t itemType); // the result of an item; ITEM_NONE = not taken
-    uint8_t time;                         // frames per item
-    uint8_t animTicks;                    // game frames per animation frame while it works
-    uint8_t idleFrames, workingFrames;    // how each sprite's frames are split: idle first, then working (Entity.h)
-    const uint8_t *sprites[4];            // by direction: the output side faces that way
+    uint8_t time;                        // frames per item
+    uint8_t animTicks;                   // game frames per animation frame while it works
+    uint8_t idleFrames, workingFrames;   // how each sprite's frames are split: idle first, then working (Entity.h)
+    const uint8_t *sprites[4];           // by direction: the output side faces that way
 };
 
 #define SMELTER_IDLE_FRAMES 2
@@ -58,7 +58,7 @@ static void entityProcessorInit(Entity &entity) {
 static void entityProcessorUpdate(Entity &entity) {
     ItemSlot &in = entity.itemSlots[0];
     ItemSlot &out = entity.itemSlots[1];
-    entity.working = in.itemType != ITEM_NONE && out.itemType == ITEM_NONE; // idle also while its output is stuck
+    entity.working = in.itemType != ITEM_NONE;
 
     if (out.itemType == ITEM_NONE) {
         if (in.itemType == ITEM_NONE) {

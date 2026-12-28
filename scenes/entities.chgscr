@@ -55,7 +55,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CRUSHER_D",
-      "frame": 0,
+      "frame": 3,
       "frameParam": "",
       "transparent": true,
       "x": 0,
@@ -65,7 +65,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CRUSHER_L",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 16,
@@ -85,7 +85,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CRUSHER_U",
-      "frame": 0,
+      "frame": 3,
       "frameParam": "",
       "transparent": true,
       "x": 16,
@@ -165,7 +165,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_SMELTER_D",
-      "frame": 1,
+      "frame": 2,
       "frameParam": "",
       "transparent": true,
       "x": 0,
@@ -175,7 +175,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CONVEYOR_D",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 0,
@@ -235,7 +235,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CONVEYOR_L",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 32,
@@ -245,7 +245,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CONVEYOR_L",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 0,
@@ -255,7 +255,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CONVEYOR_R",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 16,
@@ -285,7 +285,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CONVEYOR_U",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 16,
