@@ -26,7 +26,6 @@ static void entitySplitterInit(Entity &entity) {
     entity.flip = d == 3 ? FLIP_H : FLIP_NONE;
     entity.idleFrames = SPLITTER_FRAMES; // its belts always run; idle frames go at the belts' pace (beltAnimTicks)
     entity.workingFrames = 0;
-    entity.actionName = "Rotate";
     entity.ioDirection = IO_IN((d + 2) & 3) | IO_OUT((d + 3) & 3) | IO_OUT((d + 1) & 3); // in at the back, out at the left and right
 }
 
@@ -95,7 +94,6 @@ static bool entitySplitterAccept(Entity &entity, uint8_t itemType, uint8_t fromS
         return false;
     }
     s[i].itemType = itemType;
-    s[i].quantity = 1;
     s[i].progress = 0;
     return true;
 }

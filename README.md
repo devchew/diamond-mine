@@ -29,6 +29,7 @@ The game starts on a title screen, with a small mine at work behind it. START go
 
 The game saves itself in flash (`save::` of CHGame, magic `DMIN`): when the shop closes, and once a minute while
 something changes. It keeps the progress and the machines with their directions; items on belts start empty.
+There is no limit on machines but the plot itself: every cell without a rock can have one.
 *Save game* in the menu saves at once; *New game* (B twice) starts over.
 
 *Swap A/B* (in the menu, kept in the save) turns A and B round everywhere: A builds and buys, B rotates and closes.

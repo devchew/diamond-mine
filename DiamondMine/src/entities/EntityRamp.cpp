@@ -9,8 +9,6 @@
 // no limit, so a ramp never blocks. The item then rides up the ramp and into the warehouse: its
 // itemSlots hold the ones on the way, progress = how far up (0 = the bottom edge).
 
-uint16_t loadingBayItems[ITEM_TYPE_COUNT];
-
 // Progress per frame: beltSpeed(), as a belt: an item leaves the belt and goes on at its pace.
 #define RAMP_DOOR_Y 10 // the warehouse door: the item is hidden above this row of the ramp sprite
 #define RAMP_GONE 176  // progress at which the item is wholly through the door: its bottom edge above RAMP_DOOR_Y
@@ -22,7 +20,6 @@ static void entityRampInit(Entity &entity) {
     entity.workingFrames = SPR_RAMP_FRAMES;
     entity.working = true;
     entity.animTicks = beltAnimTicks; // its belt runs with the belts
-    entity.actionName = nullptr; // nothing to rotate
     entity.ioDirection = IO_IN(2);
 }
 
@@ -30,16 +27,12 @@ static bool entityRampAccept(Entity &entity, uint8_t itemType, uint8_t fromSide)
     if (itemType >= ITEM_TYPE_COUNT) {
         return false;
     }
-    if (loadingBayItems[itemType] < UINT16_MAX) {
-        loadingBayItems[itemType]++;
-    }
     gameDeliver(itemType);
     // Show it riding in, if a slot is free; if not, it is sold all the same.
     for (uint8_t i = 0; i < MAX_ITEM_SLOTS; i++) {
         ItemSlot &s = entity.itemSlots[i];
         if (s.itemType == ITEM_NONE) {
             s.itemType = itemType;
-            s.quantity = 1;
             s.progress = 0;
             break;
         }

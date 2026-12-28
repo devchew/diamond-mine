@@ -5,6 +5,7 @@
 // Size of the loading bay in cells.
 #define LOADING_BAY_W (SPR_LOADING_BAY_W / GRID_SIZE)
 #define LOADING_BAY_H (SPR_LOADING_BAY_H / GRID_SIZE)
+static_assert(LOADING_BAY_Y + LOADING_BAY_H == LOADING_BAY_ROWS, "LOADING_BAY_ROWS follows the sprite");
 
 // Sprite per tile type, indexed by MAP_*.
 static const uint8_t *const SPR_TILES[MAP_TILE_COUNT] = {

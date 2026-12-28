@@ -298,7 +298,7 @@ static void updateSelectedEntity() {
 
     if (chgame.justPressed(BTN_TURN)) {
         if (const Entity *e = getEntityAt(cursorX, cursorY)) {
-            if (e->actionName) { // not a ramp
+            if (entityCanRotate(*e)) {
                 sfx(Sfx::Rotate);
             }
             actionEntity(entitiesMap[cursorX][cursorY]);
@@ -325,9 +325,9 @@ inline void drawBar() {
     }
 
     Entity *e = getEntityAt(cursorX, cursorY);
-    if (e && e->actionName) {
+    if (e && entityCanRotate(*e)) {
         gfx_blit(SPR_BTN_SECONDARY, 44, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
-        gfx_text(61, 124, e->actionName, C_WHITE);
+        gfx_text(61, 124, "Rotate", C_WHITE);
     }
 
     if (shopUnlocked) {

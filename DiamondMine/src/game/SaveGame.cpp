@@ -6,30 +6,45 @@
 
 // Our records among the ones of every game ever on the console; bump the version when SaveData changes.
 static const uint32_t SAVE_MAGIC = save::magic("DMIN");
-#define SAVE_VERSION 4 // 2: machines as a list; 3: dynamite and the rocks blown up; 4: splitter, belt level, ore hints
+#define SAVE_VERSION 5 // a save of another version is not read: the game starts anew
 
 // Autosave at most this often while something changes: each save wears the flash a little.
 #define AUTOSAVE_FRAMES (30 * 60) // 1 min: updateSave runs with the drawing, 30 times a second
 
-#define CELLS (MAP_TILES_WIDTH * MAP_MAX_HEIGHT)
-#define SAVED_MACHINES (MAX_ENTITIES - LOADING_BAY_DOCK_COUNT) // the ramps are not saved: initEntities puts them back
-
-// A machine the player built: where and what.
-struct SavedMachine {
-    uint8_t cell;    // y * MAP_TILES_WIDTH + x
-    uint8_t typeDir; // ENTITY_* << 2 | direction
-};
+// The machines: every cell below the loading bay, row by row, in CELL_BITS bits: ENTITY_* << 2 | direction,
+// 0 = nothing there. So a full plot takes no more than an empty one. The ramps are not saved: initEntities
+// puts them back.
+#define CELL_BITS 5
+#define CELLS (MAP_TILES_WIDTH * (MAP_MAX_HEIGHT - LOADING_BAY_ROWS))
+#define MACHINE_BYTES ((CELLS * CELL_BITS + 7) / 8)
+static_assert(ENTITY_TYPE_COUNT <= 1 << (CELL_BITS - 2), "a saved machine's type has 3 bits");
 
 struct SaveData {
     GameState game;
     uint8_t cursorX, cursorY;
     uint8_t blasted[MAP_BLAST_BYTES]; // rocks blown up (mapGetBlasted)
-    uint8_t machineCount;
-    SavedMachine machines[SAVED_MACHINES];
+    uint8_t machines[MACHINE_BYTES];
 };
 static_assert(sizeof(SaveData) <= save::MAX_DATA, "save data must fit one flash page");
-static_assert(CELLS <= 256, "a saved cell is one byte");
-static_assert(ENTITY_TYPE_COUNT <= 64, "a saved entity type has 6 bits");
+
+// A cell's bits can run on into the next byte.
+static void putCell(uint8_t *machines, int cell, uint8_t value) {
+    int bit = cell * CELL_BITS;
+    uint16_t v = value << (bit % 8);
+    machines[bit / 8] |= v;
+    if (v > 0xFF) {
+        machines[bit / 8 + 1] |= v >> 8;
+    }
+}
+
+static uint8_t getCell(const uint8_t *machines, int cell) {
+    int bit = cell * CELL_BITS;
+    uint16_t v = machines[bit / 8];
+    if (bit % 8 + CELL_BITS > 8) {
+        v |= machines[bit / 8 + 1] << 8;
+    }
+    return v >> (bit % 8) & ((1 << CELL_BITS) - 1);
+}
 
 static bool saveRequested = false;
 static uint16_t framesSinceSave = 0;
@@ -38,12 +53,11 @@ static void saveNow() {
     SaveData d = {};
     gameGetState(d.game);
     mapGetBlasted(d.blasted);
-    for (int i = 0; i < MAX_ENTITIES && d.machineCount < SAVED_MACHINES; i++) {
-        const Entity &e = entities[i];
-        if (e.type == ENTITY_NONE || e.type == ENTITY_RAMP) {
-            continue;
+    for (int i = 0; i < CELLS; i++) {
+        const Entity *e = getEntityAt(i % MAP_TILES_WIDTH, LOADING_BAY_ROWS + i / MAP_TILES_WIDTH);
+        if (e) {
+            putCell(d.machines, i, e->type << 2 | (e->direction & 3));
         }
-        d.machines[d.machineCount++] = {(uint8_t)(e.y * MAP_TILES_WIDTH + e.x), (uint8_t)(e.type << 2 | (e.direction & 3))};
     }
     d.cursorX = cursorX;
     d.cursorY = cursorY;
@@ -60,12 +74,11 @@ bool loadGame() {
     }
     gameSetState(d.game);
     mapSetBlasted(d.blasted); // before the machines: some stand where a rock was
-    for (int i = 0; i < d.machineCount && i < SAVED_MACHINES; i++) {
-        const SavedMachine &m = d.machines[i];
-        int x = m.cell % MAP_TILES_WIDTH, y = m.cell / MAP_TILES_WIDTH;
-        uint8_t type = m.typeDir >> 2;
-        if (type < ENTITY_TYPE_COUNT && type != ENTITY_RAMP && isRowOwned(y)) {
-            placeEntity(x, y, type, m.typeDir & 3);
+    for (int i = 0; i < CELLS; i++) {
+        int x = i % MAP_TILES_WIDTH, y = LOADING_BAY_ROWS + i / MAP_TILES_WIDTH;
+        uint8_t m = getCell(d.machines, i);
+        if (m >> 2 != ENTITY_RAMP && isRowOwned(y)) {
+            placeEntity(x, y, m >> 2, m & 3); // nothing for a type there is not
         }
     }
     if (d.cursorX < MAP_TILES_WIDTH && isRowOwned(d.cursorY)) {

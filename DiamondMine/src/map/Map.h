@@ -19,6 +19,7 @@
 // LOADING_BAY_DOCK_FIRST.. (relative to the bay): the orange boxes of the sprite.
 #define LOADING_BAY_X 0
 #define LOADING_BAY_Y 0
+#define LOADING_BAY_ROWS 2 // map rows it takes, from the top: no machine stands there
 #define LOADING_BAY_DOCK_FIRST 5
 #define LOADING_BAY_DOCK_COUNT 3
 
