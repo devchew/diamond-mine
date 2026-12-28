@@ -145,7 +145,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_SPLITTER_R",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 96,
@@ -155,7 +155,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_SPLITTER_U",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 96,
@@ -315,7 +315,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CONVEYOR_R",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 80,
@@ -325,7 +325,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CONVEYOR_U",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 96,
@@ -345,7 +345,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CONVEYOR_R",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 112,
@@ -355,7 +355,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CONVEYOR_L",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 48,
@@ -365,7 +365,7 @@
     {
       "type": "sprite",
       "sprite": "SPR_CONVEYOR_D",
-      "frame": 0,
+      "frame": 1,
       "frameParam": "",
       "transparent": true,
       "x": 96,
