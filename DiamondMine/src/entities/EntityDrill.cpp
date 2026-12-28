@@ -25,7 +25,6 @@ static void entityDrillInit(Entity &entity) {
     entity.idleFrames = DRILL_IDLE_FRAMES;
     entity.workingFrames = DRILL_WORKING_FRAMES;
     entity.animTicks = DRILL_ANIM_TICKS;
-    entity.actionName = "Rotate";
     entity.ioDirection = IO_OUT(entity.direction);
 }
 
@@ -36,7 +35,6 @@ static void entityDrillUpdate(Entity &entity) {
         // Mines the ore under it (canPlaceEntity puts drills only on ore).
         if (++out.progress >= DRILL_TIME) {
             out.itemType = mapTileOre(getTileAt(entity.x, entity.y));
-            out.quantity = 1;
             out.progress = 0;
         } else {
             return;

@@ -54,7 +54,6 @@ static void entityProcessorInit(Entity &entity) {
     entity.idleFrames = p.idleFrames;
     entity.workingFrames = p.workingFrames;
     entity.animTicks = p.animTicks;
-    entity.actionName = "Rotate";
     entity.ioDirection = IO_OUT(entity.direction) | IO_IN((entity.direction + 2) & 3); // in at the back, out at the front
 }
 
@@ -72,7 +71,6 @@ static void entityProcessorUpdate(Entity &entity) {
             return;
         }
         out.itemType = p.recipe(in.itemType);
-        out.quantity = 1;
         out.progress = 0;
         in = ItemSlot{};
     }
@@ -93,7 +91,6 @@ static bool entityProcessorAccept(Entity &entity, uint8_t itemType, uint8_t from
         return false;
     }
     entity.itemSlots[0].itemType = itemType;
-    entity.itemSlots[0].quantity = 1;
     entity.itemSlots[0].progress = 0;
     return true;
 }

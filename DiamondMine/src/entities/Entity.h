@@ -2,8 +2,10 @@
 #include <stdint.h>
 #include "../../config.h"
 #include "../game/Items.h"
+#include "../map/Map.h"
 
-#define MAX_ENTITIES 80
+// One for every cell a machine can stand on, and the ramps: the player never runs out.
+#define MAX_ENTITIES (MAP_TILES_WIDTH * (MAP_MAX_HEIGHT - LOADING_BAY_ROWS) + LOADING_BAY_DOCK_COUNT)
 
 #define ENTITY_NONE 0
 #define ENTITY_CONVEYOR 1
@@ -20,7 +22,6 @@
 
 struct ItemSlot {
     uint8_t itemType = ITEM_NONE; // 0 = empty
-    uint8_t quantity = 0;         // 0 = empty
     uint8_t progress = 0;         // 0-255, for processing items (e.g., crushing)
     uint8_t inDir = 0;            // direction it was moving when it came in (0 up .. 3 left); belts draw its path from it
 };
@@ -52,21 +53,23 @@ static const int8_t DIR_DY[4] = {-1, 0, 1, 0};
 #define FLIP_H 1 // left <-> right: a machine facing left, from the one facing right
 #define FLIP_V 2 // top <-> bottom: facing down, from the one facing up
 
+// The defaults are all 0, so `entities` costs no flash (one that is not would put the whole array in there).
 struct Entity {
     uint8_t type = ENTITY_NONE;
     uint8_t x = 0, y = 0;
     uint8_t direction = 0;            // 0: up, 1: right, 2: down, 3: left
     const uint8_t *sprite = nullptr;  // Pointer to the sprite data for this entity: frame 0 of an animated one (SPR_X[0])
-    uint8_t idleFrames = 1;           // the first frames of `sprite`, looped while not working; 0 = holds the first working frame
+    uint8_t idleFrames = 0;           // the first frames of `sprite`, looped while not working; 0 = holds the first working frame
     uint8_t workingFrames = 0;        // the frames after them, looped while working; 0 = looks the same as idle
     uint8_t animTicks = 0;            // game frames per working frame, 0 = holds the first one; the idle ones run at beltAnimTicks
     bool working = false;             // which of the two loops is drawn
-    const char *actionName = nullptr; // Name of the action, if any
 
     ItemSlot itemSlots[MAX_ITEM_SLOTS];
     uint8_t ioDirection = ItemDirection::NONE; // Direction from which items are accepted
-    uint8_t flip = FLIP_NONE;                  // FLIP_*: how `sprite` is mirrored when drawn (last: fits in the padding)
+    uint8_t flip = FLIP_NONE;                  // FLIP_*: how `sprite` is mirrored when drawn
 };
+
+static_assert(sizeof(void *) != 4 || sizeof(Entity) == 20, "there are MAX_ENTITIES of these in RAM");
 
 struct EntityBehavior {
     void (*init)(Entity &e);
@@ -93,6 +96,7 @@ void entityDrawBlocked(const Entity &entity);
 extern Entity entities[MAX_ENTITIES];
 
 #define ENTITY_MAP_NONE 0xFF // No entity at this position
+static_assert(MAX_ENTITIES < ENTITY_MAP_NONE, "an entity's index is one byte");
 extern uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 
 void initEntities();
@@ -107,6 +111,10 @@ void removeEntity(int x, int y);
 // Turns the entity to face `direction` (0 up .. 3 left); its items stay. The ramps keep facing up.
 void setEntityDirection(Entity &entity, uint8_t direction);
 void actionEntity(uint8_t entityIndex);
+// Whether actionEntity turns it: every machine but the ramps.
+inline bool entityCanRotate(const Entity &entity) {
+    return entity.type != ENTITY_RAMP;
+}
 Entity *getEntityAt(int x, int y);
 void updateEntities();
 void drawEntities();

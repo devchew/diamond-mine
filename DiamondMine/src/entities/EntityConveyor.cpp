@@ -88,7 +88,6 @@ static bool entityConveyorAccept(Entity &entity, uint8_t itemType, uint8_t fromS
         return false;
     }
     s[i].itemType = itemType;
-    s[i].quantity = 1;
     s[i].progress = 0;
     s[i].inDir = (fromSide + 2) % 4; // came in from the top = moving down
     return true;
@@ -154,7 +153,6 @@ static void entityConveyorInit(Entity &entity) {
     entity.workingFrames = CONVEYOR_FRAMES;
     entity.working = true;
     entity.animTicks = beltAnimTicks; // belts always run
-    entity.actionName = "Rotate";
     updateIO(entity);
 }
 
