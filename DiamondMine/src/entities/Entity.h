@@ -108,3 +108,5 @@ void drawEntities();
 // Hands `itemType` to the neighbour on side `dir`, if `from` outputs there, the neighbour
 // takes input from that side and has room. The only way items move between entities.
 bool entityPush(Entity &from, uint8_t dir, uint8_t itemType);
+// Whether entityPush would take the item now, with nothing moved.
+bool entityCanPush(const Entity &from, uint8_t dir, uint8_t itemType);

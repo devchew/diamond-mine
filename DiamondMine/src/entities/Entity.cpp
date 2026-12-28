@@ -201,6 +201,24 @@ bool entityPush(Entity &from, uint8_t dir, uint8_t itemType) {
     return b && b->accept && b->accept(*to, itemType, fromSide);
 }
 
+bool entityCanPush(const Entity &from, uint8_t dir, uint8_t itemType) {
+    dir &= 3;
+    if (itemType == ITEM_NONE || !(from.ioDirection & IO_OUT(dir))) {
+        return false;
+    }
+    const Entity *to = getEntityAt(from.x + DIR_DX[dir], from.y + DIR_DY[dir]);
+    uint8_t fromSide = (dir + 2) % 4;
+    if (!to || !(to->ioDirection & IO_IN(fromSide))) {
+        return false;
+    }
+    if (to->type == ENTITY_RAMP) {
+        return true; // a ramp takes everything (and its accept sells it: not to be tried)
+    }
+    const EntityBehavior *b = BEHAVIORS[to->type];
+    Entity copy = *to; // the others only fill their own slots: try it on a copy
+    return b && b->accept && b->accept(copy, itemType, fromSide);
+}
+
 void updateEntities() {
     for (int i = 0; i < MAX_ENTITIES; i++) {
         if (entities[i].type != ENTITY_NONE) {
