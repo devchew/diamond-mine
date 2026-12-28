@@ -6,12 +6,12 @@
   "frames": [
     [
       "ffffffff",
-      "ffffffff",
       "ff0000ff",
       "f011110f",
       "01111150",
       "05555550",
       "00000000",
+      "ffffffff",
       "ffffffff"
     ]
   ]

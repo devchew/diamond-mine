@@ -5,13 +5,13 @@
   "h": 8,
   "frames": [
     [
-      "ffffffff",
       "f000000f",
       "0c1ccdd0",
       "0ccccdd0",
       "f0ccdd0f",
       "ff0cd0ff",
       "fff00fff",
+      "ffffffff",
       "ffffffff"
     ]
   ]
