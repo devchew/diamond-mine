@@ -4,7 +4,7 @@
 
 A small factory game about a very long plot of land, for the [CHGame](https://github.com/bateske/CHGame) handheld.
 
-**[Play it in your browser](https://devchew.github.io/diamond-mine/)**
+**[Play it in your browser](https://devchew.github.io/diamond-mine/)** or **[download the latest release](https://github.com/devchew/diamond-mine/releases/latest)**
 
 ## The game
 
