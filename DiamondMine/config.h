@@ -8,8 +8,8 @@
 extern bool swapAB;
 #define BTN_DO (swapAB ? A_BUTTON : B_BUTTON)   // build, buy, pick in the menu
 #define BTN_TURN (swapAB ? B_BUTTON : A_BUTTON) // rotate, close the shop / menu, next message
-#define SPR_BTN_DO (swapAB ? SPR_BUTTON_A : SPR_BUTTON_B)
-#define SPR_BTN_TURN (swapAB ? SPR_BUTTON_B : SPR_BUTTON_A)
+#define SPR_BTN_PRIMARY (swapAB ? SPR_BUTTON_A : SPR_BUTTON_B)
+#define SPR_BTN_SECONDARY (swapAB ? SPR_BUTTON_B : SPR_BUTTON_A)
 #define SPR_BTN_W 16 // both pictures are this size
 #define SPR_BTN_H 10
 

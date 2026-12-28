@@ -176,7 +176,8 @@ static bool directionFires(uint8_t dir, uint8_t button) {
     if (h < REPEAT_DELAY) {
         return false;
     }
-    uint8_t rate = h < 48 ? 6 : h < 96 ? 4 : 2; // 10, then 15, then 30 cells a second
+    uint8_t rate = h < 48 ? 6 : h < 96 ? 4
+                                       : 2; // 10, then 15, then 30 cells a second
     return (h - REPEAT_DELAY) % rate == 0;
 }
 
@@ -251,7 +252,7 @@ static void nextEntity() {
 
 // START: a press opens the shop (once it is open for business), held it opens the menu. CHGame leaves
 // for the console's menu at 3 s, so ours comes well before.
-#define MENU_HOLD_FRAMES 30 // 0.5 s
+#define MENU_HOLD_FRAMES 30      // 0.5 s
 static uint8_t startHeld = 0xFF; // frames START has been held since it was pressed here; 0xFF = not ours
 
 static void updateStart() {
@@ -306,27 +307,27 @@ static void updateSelectedEntity() {
 inline void drawBar() {
     gfx_fillRect(0, 116, 128, 12, C_STONE); // background
 
-    gfx_blit(SPR_BTN_DO, 1, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    gfx_blit(SPR_BTN_PRIMARY, 0, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
     if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
-        gfx_text(18, 124, "Remove", C_WHITE);
+        gfx_text(17, 124, "Remove", C_WHITE);
     } else if (selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE) {
-        gfx_text(18, 124, "Blast", C_WHITE);
+        gfx_text(17, 124, "Blast", C_WHITE);
     } else {
-        gfx_text(18, 124, "Place", C_WHITE);
+        gfx_text(17, 124, "Place", C_WHITE);
     }
 
     Entity *e = getEntityAt(cursorX, cursorY);
     if (e && e->actionName) {
-        gfx_blit(SPR_BTN_TURN, 42, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
-        gfx_text(59, 124, e->actionName, C_WHITE);
+        gfx_blit(SPR_BTN_SECONDARY, 44, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+        gfx_text(61, 124, e->actionName, C_WHITE);
     }
 
     if (shopUnlocked) {
-        gfx_blit(SPR_BUTTON_START, 87, 117, SPR_BUTTON_START_W, SPR_BUTTON_START_H, SPRITE_TRANSPARENT);
-        gfx_text(105, 124, "Shop", C_GOLD);
+        gfx_blit(SPR_BUTTON_START, 96, 117, SPR_BUTTON_START_W, SPR_BUTTON_START_H, SPRITE_TRANSPARENT);
+        gfx_text(112, 124, "Shop", C_WHITE);
     } else {
-        gfx_blit(SPR_BUTTON_SELECT, 87, 117, SPR_BUTTON_SELECT_W, SPR_BUTTON_SELECT_H, SPRITE_TRANSPARENT);
-        gfx_text(105, 124, "Pick", C_WHITE);
+        gfx_blit(SPR_BUTTON_SELECT, 96, 117, SPR_BUTTON_SELECT_W, SPR_BUTTON_SELECT_H, SPRITE_TRANSPARENT);
+        gfx_text(112, 124, "Pick", C_WHITE);
     }
 }
 

@@ -197,8 +197,8 @@ void drawShop() {
     }
 
     gfx_fillRect(0, 116, 128, 12, C_STONE);
-    gfx_blit(SPR_BTN_DO, 1, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    gfx_blit(SPR_BTN_PRIMARY, 1, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
     gfx_text(18, 124, "Buy", C_WHITE);
-    gfx_blit(SPR_BTN_TURN, 46, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    gfx_blit(SPR_BTN_SECONDARY, 46, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
     gfx_text(65, 124, "Close", C_WHITE);
 }

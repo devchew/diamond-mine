@@ -33,7 +33,8 @@
       "h": 12,
       "color": 3,
       "fill": true,
-      "radius": 0
+      "radius": 0,
+      "locked": true
     },
     {
       "type": "sprite",
@@ -41,7 +42,7 @@
       "frame": 0,
       "frameParam": "",
       "transparent": true,
-      "x": 1,
+      "x": 0,
       "y": 117,
       "id": "emxuykz1q5"
     },
@@ -51,7 +52,7 @@
       "frame": 0,
       "frameParam": "",
       "transparent": true,
-      "x": 46,
+      "x": 44,
       "y": 117,
       "id": "emxuyl0on6"
     },
@@ -62,7 +63,7 @@
       "color": 1,
       "scale": 1,
       "align": "left",
-      "x": 20,
+      "x": 17,
       "y": 124,
       "param": "",
       "id": "emxvsv4z02"
@@ -74,7 +75,7 @@
       "color": 1,
       "scale": 1,
       "align": "left",
-      "x": 63,
+      "x": 61,
       "y": 124,
       "param": "",
       "id": "emxvswbiy3"
@@ -85,7 +86,7 @@
       "frame": 0,
       "frameParam": "",
       "transparent": true,
-      "x": 89,
+      "x": 96,
       "y": 117,
       "id": "emxuyl2h67"
     },
@@ -96,7 +97,7 @@
       "color": 1,
       "scale": 1,
       "align": "left",
-      "x": 107,
+      "x": 112,
       "y": 124,
       "param": "",
       "id": "emxw0ky7c0"

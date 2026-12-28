@@ -89,7 +89,11 @@ void drawMenu() {
         if (selected) {
             gfx_roundRect(MENU_X + 3, y, MENU_W - 6, MENU_ROW_H - 2, 2, C_GOLD);
         }
-        const char *name = r == MENU_SAVE ? "Save game" : r == MENU_ALT ? "Alt mode" : r == MENU_SWAP ? "Swap A/B" : !(selected && confirmNewGame) ? "New game" : swapAB ? "Sure? A again" : "Sure? B again";
+        const char *name = r == MENU_SAVE ? "Save game" : r == MENU_ALT               ? "Alt mode"
+                                                      : r == MENU_SWAP                ? "Swap A/B"
+                                                      : !(selected && confirmNewGame) ? "New game"
+                                                      : swapAB                        ? "Sure? A again"
+                                                                                      : "Sure? B again";
         bigText(MENU_X + 7, y + 3, name, r == MENU_NEW_GAME && confirmNewGame ? C_RED : C_WHITE);
         if (r == MENU_ALT || r == MENU_SWAP) {
             bool on = r == MENU_ALT ? altMode : swapAB;
@@ -98,8 +102,8 @@ void drawMenu() {
     }
 
     int fy = MENU_Y + h - 11;
-    gfx_blit(SPR_BTN_DO, MENU_X + 4, fy, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    gfx_blit(SPR_BTN_PRIMARY, MENU_X + 4, fy, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
     gfx_text(MENU_X + 21, fy + 7, "OK", C_WHITE);
-    gfx_blit(SPR_BTN_TURN, MENU_X + 50, fy, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
+    gfx_blit(SPR_BTN_SECONDARY, MENU_X + 50, fy, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
     gfx_text(MENU_X + 67, fy + 7, "Close", C_WHITE);
 }
