@@ -1,0 +1,53 @@
+# Builds Diamond Mine and publishes it as a new GitHub release after every merge to master.
+# Separate from page.yml: its concurrency group skips queued runs, and every merge should get a release.
+name: Release game
+
+on:
+  push:
+    branches: ["master"]
+
+# Lets GITHUB_TOKEN create the tag and the release
+permissions:
+  contents: write
+
+env:
+  # Lets arduino-cli find the CHGame core without writing a config file.
+  ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS: https://github.com/bateske/CHGame/releases/latest/download/package_chgame_index.json
+  # Releases are v<VERSION_PREFIX>.<number of this workflow's run>. Change the prefix for a bigger version.
+  VERSION_PREFIX: "1.0"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup arduino-cli
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache Arduino core
+        uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: chgame-core-${{ runner.os }}-${{ hashFiles('scripts/common.sh') }}
+
+      - name: Install CHGame core
+        run: bash scripts/setup.sh --core-only
+
+      - name: Build game
+        run: bash scripts/build.sh rev1
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$VERSION_PREFIX.$GITHUB_RUN_NUMBER"
+          mkdir dist
+          for ext in chg bin hex; do
+            cp "build/DiamondMine.ino.$ext" "dist/DiamondMine-$tag.$ext"
+          done
+          gh release create "$tag" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "Diamond Mine $tag" \
+            --generate-notes
