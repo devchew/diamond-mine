@@ -42,6 +42,8 @@ struct GameState {
 #define GAME_FLAG_WON 2
 #define GAME_FLAG_ALT 4  // altMode
 #define GAME_FLAG_SWAP 8 // swapAB
+#define GAME_FLAG_MUTE 16     // all sound off (so older saves have it on)
+#define GAME_FLAG_NO_MUSIC 32 // the tune off
 void gameGetState(GameState &s);
 // After initMap: puts the progress back (and the land bought), with no messages.
 void gameSetState(const GameState &s);

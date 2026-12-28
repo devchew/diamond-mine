@@ -22,7 +22,7 @@ press A on a rock to blow it up.
 | A | rotate the machine under the cursor | close the shop / close the menu / next |
 | SELECT | next machine in the hotbar | |
 | START | open the shop (after the first money) | close the shop / the menu |
-| hold START (0.5 s) | open the menu: *Save game*, *Alt mode*, *Swap A/B*, *New game* | |
+| hold START (0.5 s) | open the menu: *Save game*, *Alt mode*, *Swap A/B*, *Sound*, *Music*, *New game* | |
 
 The game saves itself in flash (`save::` of CHGame, magic `DMIN`): when the shop closes, and once a minute while
 something changes. It keeps the progress and the machines with their directions; items on belts start empty.
@@ -30,11 +30,13 @@ something changes. It keeps the progress and the machines with their directions;
 
 *Swap A/B* (in the menu, kept in the save) turns A and B round everywhere: A builds and buys, B rotates and closes.
 
+*Sound* (in the menu, kept in the save) turns all sound on or off; *Music* only the tune in the background.
+
 *Alt mode* (in the menu, kept in the save) shows what the machines are doing: a green bar along the bottom of a
 drill, smelter or crusher for the item in the works, and a red dot in the corner of one whose output is stuck
 (a drill, smelter, crusher or splitter with nowhere to put its item).
 
-The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items), `map/`, `entities/`
+The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items, sounds), `map/`, `entities/`
 (drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (cursor and hotbar, messages, shop, menu).
 
 ## Prerequisites
@@ -135,6 +137,16 @@ gfx_blit(SPR_STONE, x, y, SPR_STONE_W, SPR_STONE_H, -1);                      //
 gfx_blit(SPR_DRILL, x, y, SPR_DRILL_W, SPR_DRILL_H, SPRITE_TRANSPARENT);      // with see-through pixels
 gfx_blit(SPR_CONVEYOR[dir], x, y, SPR_CONVEYOR_W, SPR_CONVEYOR_H, -1);        // a .r4 sprite, dir 0..3
 ```
+
+## Sound and music
+
+`DiamondMine/src/audio/AtmSynth.cpp` is a port of [ATMlib](https://github.com/Team-ARG-Museum/ATMlib) (BSD-3, `LICENSE.ATMlib`
+beside it): a pulse, a square, a triangle and a noise voice, mixed in software, plus a voice for the sound effects.
+It takes the buzzer's timer and TIM3, so don't use the library's `audio::sfx()` or `audio::music()` with it.
+
+- The music is written in `scripts/song.py`; `python3 scripts/song.py` turns it into `src/audio/song.h`.
+- A song from an ATMlib (version 1) tracker plays too: set `ATM_ALL_COMMANDS` to 1 in `AtmSynth.h` (about 550 B of flash).
+- The effects are step lists in `src/game/Sounds.cpp`.
 
 ## UI scenes
 

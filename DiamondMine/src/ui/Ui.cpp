@@ -4,6 +4,7 @@
 #include "Shop.h"
 #include "../entities/Entity.h"
 #include "../game/Game.h"
+#include "../game/Sounds.h"
 #include "../map/Map.h"
 #include "../sprites/ui.h"
 #include "../sprites/icons.h"
@@ -83,7 +84,7 @@ static void drawBlast() {
     if (blastFrames == 0) {
         return;
     }
-    blastFrames--;
+    blastFrames -= 2; // drawn every other frame
     int t = BLAST_FRAMES - blastFrames; // 1 .. BLAST_FRAMES
     int cx = blastX * GRID_SIZE + GRID_SIZE / 2, cy = mapScreenY(blastY) + GRID_SIZE / 2;
     gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
@@ -199,6 +200,9 @@ static uint8_t updateCursor() {
         cursorY = y;
         moved = dir;
     }
+    if (moved != 0xFF) {
+        sfx(Sfx::Cursor);
+    }
     scrollToRow(cursorY); // the view follows the cursor
     return moved;
 }
@@ -293,7 +297,10 @@ static void updateSelectedEntity() {
     }
 
     if (chgame.justPressed(BTN_TURN)) {
-        if (getEntityAt(cursorX, cursorY)) {
+        if (const Entity *e = getEntityAt(cursorX, cursorY)) {
+            if (e->actionName) { // not a ramp
+                sfx(Sfx::Rotate);
+            }
             actionEntity(entitiesMap[cursorX][cursorY]);
             gameDirty = true; // turned
             return;
@@ -301,6 +308,7 @@ static void updateSelectedEntity() {
     }
     if (chgame.justPressed(SELECT_BUTTON)) {
         nextEntity();
+        sfx(Sfx::Pick);
     }
 }
 

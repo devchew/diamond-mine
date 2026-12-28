@@ -9,7 +9,7 @@ static const uint32_t SAVE_MAGIC = save::magic("DMIN");
 #define SAVE_VERSION 4 // 2: machines as a list; 3: dynamite and the rocks blown up; 4: splitter, belt level, ore hints
 
 // Autosave at most this often while something changes: each save wears the flash a little.
-#define AUTOSAVE_FRAMES (60 * 60) // 1 min at 60 FPS
+#define AUTOSAVE_FRAMES (30 * 60) // 1 min: updateSave runs with the drawing, 30 times a second
 
 #define CELLS (MAP_TILES_WIDTH * MAP_MAX_HEIGHT)
 #define SAVED_MACHINES (MAX_ENTITIES - LOADING_BAY_DOCK_COUNT) // the ramps are not saved: initEntities puts them back

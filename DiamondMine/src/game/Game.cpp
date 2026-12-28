@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Sounds.h"
 #include "../map/Map.h"
 #include "../ui/Dialog.h"
 
@@ -70,6 +71,12 @@ static uint16_t oreDrilled = 0;             // bit per ITEM_*: a drill was built
 static uint16_t oreHinted = 0;              // bit per ITEM_*: the hint on that ore has been shown
 
 #define ORE_BIT(item) ((uint16_t)(1u << (item)))
+
+// Something the player asked for cannot be done: says why.
+static void refuse(const char *why) {
+    dialogToast(why);
+    sfx(Sfx::Deny);
+}
 
 // ---- Hints: what to do with an ore, told when the first drill goes on it (and its machine is in the shop). ----
 
@@ -175,7 +182,7 @@ void gameGetState(GameState &s) {
     s.contractsDone = contractsDone;
     s.step = step;
     s.mapHeight = currentMapHeight;
-    s.flags = (shopUnlocked ? GAME_FLAG_SHOP : 0) | (won ? GAME_FLAG_WON : 0) | (altMode ? GAME_FLAG_ALT : 0) | (swapAB ? GAME_FLAG_SWAP : 0);
+    s.flags = (shopUnlocked ? GAME_FLAG_SHOP : 0) | (won ? GAME_FLAG_WON : 0) | (altMode ? GAME_FLAG_ALT : 0) | (swapAB ? GAME_FLAG_SWAP : 0) | (soundOn() ? 0 : GAME_FLAG_MUTE) | (musicOn() ? 0 : GAME_FLAG_NO_MUSIC);
     s.dynamite = dynamite;
     s.beltLevel = beltLevel;
     s.oreDrilled = oreDrilled;
@@ -200,6 +207,8 @@ void gameSetState(const GameState &s) {
     won = s.flags & GAME_FLAG_WON;
     altMode = s.flags & GAME_FLAG_ALT;
     swapAB = s.flags & GAME_FLAG_SWAP;
+    setSoundOn(!(s.flags & GAME_FLAG_MUTE));
+    setMusicOn(!(s.flags & GAME_FLAG_NO_MUSIC));
     dynamite = s.dynamite;
     beltLevel = s.beltLevel < BELT_LEVELS ? s.beltLevel : BELT_LEVELS - 1;
     oreDrilled = s.oreDrilled;
@@ -231,12 +240,16 @@ void updateGame() {
 
     if (!won && delivered[ITEM_DIAMOND]) {
         won = true;
+        sfx(Sfx::Win);
+        blinkLed(15);
         dialogPush("You are rich!", "Your first diamond\nis sold: the mine\nis made. Thanks for\nplaying! Keep\nmining if you like.");
     }
 
     if (contract != CONTRACT_NONE && contractProgress >= CONTRACTS[contract].amount) {
         const Contract &c = CONTRACTS[contract];
         money += c.bonus;
+        sfx(Sfx::Contract);
+        blinkLed(3);
         dialogPush(c.doneTitle, c.done);
         contractsDone++;
         if (contractsDone == DYNAMITE_AFTER) {
@@ -274,15 +287,15 @@ bool gameBuild(int x, int y, uint8_t entityType) {
         return false; // already there
     }
     if (stock[entityType] == 0) {
-        dialogToast(shopUnlocked ? "None left: buy in the shop" : "None left");
+        refuse(shopUnlocked ? "None left: buy in the shop" : "None left");
         return false;
     }
     uint8_t tile = getTileAt(x, y);
     if (!canPlaceEntity(tile, entityType)) {
         if (tile == MAP_STONE) {
-            dialogToast(dynamiteUnlocked() ? "Rock: blow it up first" : "Rock: nothing goes here");
+            refuse(dynamiteUnlocked() ? "Rock: blow it up first" : "Rock: nothing goes here");
         } else if (entityType == ENTITY_DRILL && tile != MAP_BAY && tile != MAP_BAY_DOCK) {
-            dialogToast("A drill needs ore under it");
+            refuse("A drill needs ore under it");
         }
         return false;
     }
@@ -291,6 +304,7 @@ bool gameBuild(int x, int y, uint8_t entityType) {
         return false;
     }
     stock[entityType]--;
+    sfx(Sfx::Place);
     gameDirty = true;
     if (entityType == ENTITY_DRILL) {
         oreDrilled |= ORE_BIT(mapTileOre(tile));
@@ -310,6 +324,7 @@ void gameDemolish(int x, int y) {
         stock[e->type]++;
     }
     removeEntity(x, y);
+    sfx(Sfx::Remove);
     gameDirty = true;
 }
 
@@ -405,11 +420,12 @@ bool gameBlast(int x, int y) {
         return false;
     }
     if (dynamite == 0) {
-        dialogToast("No dynamite: buy in the shop");
+        refuse("No dynamite: buy in the shop");
         return false;
     }
     dynamite--;
     mapBlast(x, y);
+    sfx(Sfx::Blast);
     gameDirty = true;
     return true;
 }
