@@ -14,14 +14,16 @@
 #define SPLITTER_GAP 128                // as on a belt
 #define splitterTurn(e) ((e).animTicks) // 0: left next, 1: right next
 
-static const uint8_t *const SPLITTER_SPRITES[4] = {SPR_SPLITTER_U[0], SPR_SPLITTER_R[0], SPR_SPLITTER_D[0], SPR_SPLITTER_L[0]};
+// Facing left: the one facing right, mirrored.
+static const uint8_t *const SPLITTER_SPRITES[4] = {SPR_SPLITTER_U[0], SPR_SPLITTER_R[0], SPR_SPLITTER_D[0], SPR_SPLITTER_R[0]};
 #define SPLITTER_FRAMES SPR_SPLITTER_D_FRAMES
-static_assert(SPR_SPLITTER_U_FRAMES == SPLITTER_FRAMES && SPR_SPLITTER_R_FRAMES == SPLITTER_FRAMES && SPR_SPLITTER_L_FRAMES == SPLITTER_FRAMES,
+static_assert(SPR_SPLITTER_U_FRAMES == SPLITTER_FRAMES && SPR_SPLITTER_R_FRAMES == SPLITTER_FRAMES,
               "every splitter sprite has the same number of frames");
 
 static void entitySplitterInit(Entity &entity) {
     uint8_t d = entity.direction & 3;
     entity.sprite = SPLITTER_SPRITES[d];
+    entity.flip = d == 3 ? FLIP_H : FLIP_NONE;
     entity.idleFrames = SPLITTER_FRAMES; // its belts always run; idle frames go at the belts' pace (beltAnimTicks)
     entity.workingFrames = 0;
     entity.actionName = "Rotate";

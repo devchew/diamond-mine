@@ -1,0 +1,332 @@
+{
+  "version": 2,
+  "funcName": "",
+  "offset": false,
+  "clear": 7,
+  "defaultFont": "CHGfx_Tiny3x5",
+  "notes": "",
+  "background": {
+    "image": null,
+    "opacity": 0.6,
+    "fit": "stretch",
+    "scene": null
+  },
+  "elements": [
+    {
+      "type": "dither",
+      "color": 0,
+      "x": 0,
+      "y": 102,
+      "w": 128,
+      "h": 26,
+      "phase": 0,
+      "id": "emy7m3jrr1f"
+    },
+    {
+      "type": "rect",
+      "color": 6,
+      "x": 20,
+      "y": 108,
+      "w": 82,
+      "h": 16,
+      "fill": true,
+      "radius": 3,
+      "id": "emy7m3w5h1g"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_LOADING_BAY",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 0,
+      "y": -16,
+      "id": "emy7m0rn11d"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_DEPOSIT_COPPER",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 16,
+      "y": 64,
+      "id": "emy7lf2qmv"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_DRILL_R",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 16,
+      "y": 64,
+      "id": "emy7l02j90"
+    },
+    {
+      "type": "text",
+      "text": "Start game",
+      "font": null,
+      "color": 1,
+      "scale": 1,
+      "align": "left",
+      "x": 40,
+      "y": 112,
+      "param": "",
+      "id": "emy7l0nyk4"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_BUTTON_START",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 23,
+      "y": 111,
+      "id": "emy7l14ak6"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_DIAMOND_ICON",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 30,
+      "y": 23,
+      "id": "emy7l9alb7"
+    },
+    {
+      "type": "text",
+      "text": "Diamond",
+      "font": null,
+      "color": 1,
+      "scale": 1,
+      "align": "left",
+      "x": 48,
+      "y": 23,
+      "param": "",
+      "id": "emy7l9hp18"
+    },
+    {
+      "type": "text",
+      "text": "Mine",
+      "font": null,
+      "color": 1,
+      "scale": 1,
+      "align": "left",
+      "x": 48,
+      "y": 32,
+      "param": "",
+      "id": "emy7lajyha"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_RAMP",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 112,
+      "y": 0,
+      "id": "emy7lbaubb"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_DR",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 48,
+      "y": 80,
+      "id": "emy7lbvy8c"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_R",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 32,
+      "y": 64,
+      "id": "emy7lbxz0d"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_R",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 64,
+      "y": 80,
+      "id": "emy7lbzg3e"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_R",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 80,
+      "y": 48,
+      "id": "emy7lc0pgf"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_R",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 80,
+      "y": 80,
+      "id": "emy7lc2dkg"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_RU",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 112,
+      "y": 80,
+      "id": "emy7lc4l2h"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_U",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 112,
+      "y": 64,
+      "id": "emy7lc676i"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_U",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 112,
+      "y": 48,
+      "id": "emy7lc7gzj"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_U",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 112,
+      "y": 32,
+      "id": "emy7lcar7k"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_U",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 112,
+      "y": 16,
+      "id": "emy7lccrql"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_SPLITTER_R",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 48,
+      "y": 64,
+      "id": "emy7ldbftm"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_UR",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 48,
+      "y": 48,
+      "id": "emy7ldpx9n"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_SMELTER_R",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 64,
+      "y": 48,
+      "id": "emy7ldy52o"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CRUSHER_R",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 96,
+      "y": 80,
+      "id": "emy7le5vxp"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_R",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 96,
+      "y": 48,
+      "id": "emy7leddyq"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_DEPOSIT_DIAMOND",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 96,
+      "y": 32,
+      "id": "emy7leyazt"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_IRON",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 64,
+      "y": 64,
+      "id": "emy7lf0o3u"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_DEPOSIT_SILVER",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 0,
+      "y": 32,
+      "id": "emy7lfa0yw"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_DEPOSIT_COPPER",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 32,
+      "y": 48,
+      "id": "emy7lfe1dy"
+    },
+    {
+      "type": "line",
+      "color": 9,
+      "x": 0,
+      "y": 101,
+      "x2": 128,
+      "y2": 101,
+      "id": "emy7m3au31e"
+    }
+  ]
+}

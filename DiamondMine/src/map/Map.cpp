@@ -114,17 +114,23 @@ void updateMap() {
     mapScrollY += step;
 }
 
+void drawLockedLand(int y, int h, bool fence) {
+    gfx_dither(0, y, MAP_TILES_WIDTH * GRID_SIZE, h, C_SLATE, 0);
+    if (fence) {
+        for (int x = 0; x < MAP_TILES_WIDTH * GRID_SIZE; x += 4) {
+            gfx_hline(x, y, 2, C_GOLD);
+        }
+    }
+}
+
 // Land not bought yet: plain earth (its ore stays hidden), darkened, with a fence on its top edge.
 static void drawLockedRow(int j) {
     int y = mapScreenY(j);
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
         gfx_blit(SPR_EMPTY, i * GRID_SIZE, y, GRID_SIZE, GRID_SIZE, -1);
     }
-    gfx_dither(0, y, MAP_TILES_WIDTH * GRID_SIZE, GRID_SIZE, C_SLATE, 0);
+    drawLockedLand(y, GRID_SIZE, j == currentMapHeight);
     if (j == currentMapHeight) {
-        for (int x = 0; x < MAP_TILES_WIDTH * GRID_SIZE; x += 4) {
-            gfx_hline(x, y, 2, C_GOLD); // the fence
-        }
         const char *sign = "LAND FOR SALE";
         int w = gfx_textWidth(sign);
         int sx = (MAP_TILES_WIDTH * GRID_SIZE - w) / 2;
@@ -133,11 +139,11 @@ static void drawLockedRow(int j) {
     }
 }
 
-void drawMap() {
+void drawMap(uint8_t rows) {
     // Only the rows on screen; while scrolling the top and bottom ones are cut, so clip to the map area.
-    gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
+    gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, rows * GRID_SIZE);
     int firstRow = mapScrollY / GRID_SIZE;
-    int lastRow = (mapScrollY + MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE - 1) / GRID_SIZE;
+    int lastRow = (mapScrollY + rows * GRID_SIZE - 1) / GRID_SIZE;
     if (lastRow >= MAP_MAX_HEIGHT) {
         lastRow = MAP_MAX_HEIGHT - 1;
     }

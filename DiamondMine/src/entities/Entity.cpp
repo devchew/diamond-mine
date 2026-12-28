@@ -18,6 +18,20 @@ static const EntityBehavior *const BEHAVIORS[ENTITY_TYPE_COUNT] = {
     &entitySplitterBehavior, // ENTITY_SPLITTER
 };
 
+// Mirrors a frame (GRID_SIZE x GRID_SIZE, 4 bpp, the left pixel in the low nibble) into `out`.
+static void flipFrame(const uint8_t *in, uint8_t *out, uint8_t flip) {
+    const uint8_t rowBytes = GRID_SIZE / 2;
+    for (uint8_t i = 0; i < SPRITE_FRAME_BYTES; i++) {
+        if (flip == FLIP_V) {
+            out[i] = in[i ^ (SPRITE_FRAME_BYTES - rowBytes)]; // the rows the other way round
+        } else {
+            uint8_t b = in[i ^ (rowBytes - 1)]; // each row's bytes the other way round, and the pixels in them
+            out[i] = b << 4 | b >> 4;
+        }
+    }
+}
+static_assert(GRID_SIZE == 16, "flipFrame turns rows and bytes round with XOR: powers of two");
+
 void entityDrawSprite(Entity &entity) {
     // The sprite holds the idle frames, then the working ones.
     const bool working = entity.working && entity.workingFrames;
@@ -27,7 +41,13 @@ void entityDrawSprite(Entity &entity) {
     if (ticks && count > 1) {
         frame += (chgame.frameCount / ticks) % count;
     }
-    gfx_blit(entity.sprite + frame * SPRITE_FRAME_BYTES, entity.x * GRID_SIZE, mapScreenY(entity.y), GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
+    const uint8_t *sprite = entity.sprite + frame * SPRITE_FRAME_BYTES;
+    uint8_t flipped[SPRITE_FRAME_BYTES];
+    if (entity.flip) {
+        flipFrame(sprite, flipped, entity.flip);
+        sprite = flipped;
+    }
+    gfx_blit(sprite, entity.x * GRID_SIZE, mapScreenY(entity.y), GRID_SIZE, GRID_SIZE, SPRITE_TRANSPARENT);
 }
 
 #define PROGRESS_COLOUR C_GREEN

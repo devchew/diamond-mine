@@ -14,20 +14,32 @@ static void updateIO(Entity &entity) {
     entity.ioDirection = IO_OUT(d) | (0xF0 & ~IO_IN(d));
 }
 
-// Sprite by [direction items come in][direction they go out]:
+// Sprite by [direction items come in][direction they go out], 0 up, 1 right, 2 down:
 // equal = straight belt, perpendicular = corner, opposite = unused. Each one animated, frame 0 here.
-static const uint8_t *const CONVEYOR_SPRITES[4][4] = {
-    /* in up    */ {SPR_CONVEYOR_U[0], SPR_CONVEYOR_UR[0], nullptr, SPR_CONVEYOR_UL[0]},
-    /* in right */ {SPR_CONVEYOR_RU[0], SPR_CONVEYOR_R[0], SPR_CONVEYOR_RD[0], nullptr},
-    /* in down  */ {nullptr, SPR_CONVEYOR_DR[0], SPR_CONVEYOR_D[0], SPR_CONVEYOR_DL[0]},
-    /* in left  */ {SPR_CONVEYOR_LU[0], nullptr, SPR_CONVEYOR_LD[0], SPR_CONVEYOR_L[0]},
+// Belts to or from the left, and the one straight down, are these mirrored: see setBeltSprite.
+static const uint8_t *const CONVEYOR_SPRITES[3][3] = {
+    /* in up    */ {SPR_CONVEYOR_U[0], SPR_CONVEYOR_UR[0], nullptr},
+    /* in right */ {SPR_CONVEYOR_RU[0], SPR_CONVEYOR_R[0], SPR_CONVEYOR_RD[0]},
+    /* in down  */ {nullptr, SPR_CONVEYOR_DR[0], nullptr},
 };
-#define CONVEYOR_FRAMES SPR_CONVEYOR_D_FRAMES
-static_assert(SPR_CONVEYOR_U_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_R_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_L_FRAMES == CONVEYOR_FRAMES &&
-                  SPR_CONVEYOR_UR_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_UL_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_RU_FRAMES == CONVEYOR_FRAMES &&
-                  SPR_CONVEYOR_RD_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_DR_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_DL_FRAMES == CONVEYOR_FRAMES &&
-                  SPR_CONVEYOR_LU_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_LD_FRAMES == CONVEYOR_FRAMES,
+#define CONVEYOR_FRAMES SPR_CONVEYOR_U_FRAMES
+static_assert(SPR_CONVEYOR_R_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_UR_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_RU_FRAMES == CONVEYOR_FRAMES &&
+                  SPR_CONVEYOR_RD_FRAMES == CONVEYOR_FRAMES && SPR_CONVEYOR_DR_FRAMES == CONVEYOR_FRAMES,
               "every belt sprite has the same number of frames");
+
+static void setBeltSprite(Entity &entity, uint8_t in, uint8_t out) {
+    entity.flip = FLIP_NONE;
+    if (in == 3 || out == 3) {
+        entity.flip = FLIP_H; // left is right mirrored
+        in = in == 3 ? 1 : in;
+        out = out == 3 ? 1 : out;
+    } else if (in == 2 && out == 2) {
+        entity.flip = FLIP_V;
+        in = out = 0;
+    }
+    entity.sprite = CONVEYOR_SPRITES[in][out];
+}
+
 // The pattern moves 4 px a frame (half its period, so 2 frames make the loop); at beltSpeed() an item
 // moves 4 px in this many game frames, so both go together.
 uint8_t beltAnimTicks = 0;
@@ -105,7 +117,7 @@ static uint8_t conveyorInput(const Entity &entity) {
 
 // Picks a straight or corner sprite from the neighbours, so it follows any change to them.
 static void entityConveyorDraw(Entity &entity) {
-    entity.sprite = CONVEYOR_SPRITES[conveyorInput(entity)][entity.direction & 3];
+    setBeltSprite(entity, conveyorInput(entity), entity.direction & 3);
     entity.animTicks = beltAnimTicks; // follows the belt upgrades
     entityDrawSprite(entity);
 }
@@ -137,7 +149,7 @@ static void entityConveyorDrawItems(Entity &entity) {
 }
 
 static void entityConveyorInit(Entity &entity) {
-    entity.sprite = CONVEYOR_SPRITES[entity.direction & 3][entity.direction & 3];
+    setBeltSprite(entity, entity.direction & 3, entity.direction & 3);
     entity.idleFrames = 0; // always working
     entity.workingFrames = CONVEYOR_FRAMES;
     entity.working = true;

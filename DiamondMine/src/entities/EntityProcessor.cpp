@@ -10,17 +10,18 @@ struct Processor {
     uint8_t time;                        // frames per item
     uint8_t animTicks;                   // game frames per animation frame while it works
     uint8_t idleFrames, workingFrames;   // how each sprite's frames are split: idle first, then working (Entity.h)
-    const uint8_t *sprites[4];           // by direction: the output side faces that way
+    const uint8_t *sprites[4];           // by direction: the output side faces that way. Left is always right mirrored;
+                                         // down is up mirrored if it has the same sprite.
 };
 
 #define SMELTER_IDLE_FRAMES 2
 #define SMELTER_WORKING_FRAMES 2
-#define CRUSHER_IDLE_FRAMES 0 // stands still on its first working frame
-#define CRUSHER_WORKING_FRAMES 4
+#define CRUSHER_IDLE_FRAMES 2
+#define CRUSHER_WORKING_FRAMES 2
 
-// Every direction must have all the frames, or the draw would read past the sprite.
-#define HAS_FRAMES(sprite, count) (sprite##_U_FRAMES >= (count) && sprite##_R_FRAMES >= (count) && sprite##_D_FRAMES >= (count) && sprite##_L_FRAMES >= (count))
-static_assert(HAS_FRAMES(SPR_SMELTER, SMELTER_IDLE_FRAMES + SMELTER_WORKING_FRAMES), "a smelter sprite has too few frames");
+// Every sprite drawn must have all the frames, or the draw would read past the sprite.
+#define HAS_FRAMES(sprite, count) (sprite##_U_FRAMES >= (count) && sprite##_R_FRAMES >= (count))
+static_assert(HAS_FRAMES(SPR_SMELTER, SMELTER_IDLE_FRAMES + SMELTER_WORKING_FRAMES) && SPR_SMELTER_D_FRAMES >= SMELTER_IDLE_FRAMES + SMELTER_WORKING_FRAMES, "a smelter sprite has too few frames");
 static_assert(HAS_FRAMES(SPR_CRUSHER, CRUSHER_IDLE_FRAMES + CRUSHER_WORKING_FRAMES), "a crusher sprite has too few frames");
 
 static const Processor SMELTER = {
@@ -29,7 +30,7 @@ static const Processor SMELTER = {
     8,   // the glow flickers
     SMELTER_IDLE_FRAMES,
     SMELTER_WORKING_FRAMES,
-    {SPR_SMELTER_U[0], SPR_SMELTER_R[0], SPR_SMELTER_D[0], SPR_SMELTER_L[0]},
+    {SPR_SMELTER_U[0], SPR_SMELTER_R[0], SPR_SMELTER_D[0], SPR_SMELTER_R[0]},
 };
 
 static const Processor CRUSHER = {
@@ -38,7 +39,7 @@ static const Processor CRUSHER = {
     5,   // the rollers turn
     CRUSHER_IDLE_FRAMES,
     CRUSHER_WORKING_FRAMES,
-    {SPR_CRUSHER_U[0], SPR_CRUSHER_R[0], SPR_CRUSHER_D[0], SPR_CRUSHER_L[0]},
+    {SPR_CRUSHER_U[0], SPR_CRUSHER_R[0], SPR_CRUSHER_U[0], SPR_CRUSHER_R[0]},
 };
 
 static const Processor &processorOf(const Entity &entity) {
@@ -47,7 +48,9 @@ static const Processor &processorOf(const Entity &entity) {
 
 static void entityProcessorInit(Entity &entity) {
     const Processor &p = processorOf(entity);
-    entity.sprite = p.sprites[entity.direction & 3];
+    const uint8_t d = entity.direction & 3;
+    entity.sprite = p.sprites[d];
+    entity.flip = d == 3 ? FLIP_H : d == 2 && p.sprites[2] == p.sprites[0] ? FLIP_V : FLIP_NONE;
     entity.idleFrames = p.idleFrames;
     entity.workingFrames = p.workingFrames;
     entity.animTicks = p.animTicks;

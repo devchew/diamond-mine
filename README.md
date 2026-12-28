@@ -14,6 +14,9 @@ land; the mine keeps working while it is open. Selling the first diamond wins.
 Rocks block the land under them until late in the game, when the shop sells dynamite: pick it in the hotbar and
 press A on a rock to blow it up.
 
+The game starts on a title screen, with a small mine at work behind it. START goes on with the saved game
+(*Continue*), or starts a new one if there is none (*Start game*).
+
 | Button | In the game | In the shop / the menu / a message |
 |---|---|---|
 | D-pad | move the cursor (it stops at the edges; held, it moves on by itself, faster and faster) | pick a row / an option |
@@ -37,7 +40,7 @@ drill, smelter or crusher for the item in the works, and a red dot in the corner
 (a drill, smelter, crusher or splitter with nowhere to put its item).
 
 The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items, sounds), `map/`, `entities/`
-(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (cursor and hotbar, messages, shop, menu).
+(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (title screen, cursor and hotbar, messages, shop, menu).
 
 ## Prerequisites
 
@@ -99,6 +102,9 @@ outline, animation frames with onion skin, `.r4` turns, resizing). Saving a spri
 - *Kind* in the editor: `single`; `r4`, the four turns of a square sprite (`SPR_CONVEYOR[4]`: as drawn, then 90, 180
   and 270 degrees clockwise; draw only one direction); `frames`, an animation (`SPR_CONVEYOR_R[8]` and
   `SPR_CONVEYOR_R_FRAMES`; pick the frame yourself, for example from `chgame.frameCount`).
+- Some directions have no sprite of their own, to save flash: the game draws another one mirrored. Belts to or from the
+  left, and the splitter, smelter and crusher facing left, are the ones for the right; the belt and the crusher facing
+  down are the ones facing up.
 - Draw tiles 16x16, the map grid. Other sizes work too. Index 15 is transparent.
 - A PNG from elsewhere: right-click it > **Import PNG as Sprite** (`x.r4.png` and `x.f8.png` give `r4` and 8 frames).
 - **CHGame: Regenerate Sprite Headers** writes them all again.

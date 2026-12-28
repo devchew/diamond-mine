@@ -48,7 +48,9 @@ void scrollToRow(uint8_t y);
 
 void initMap();
 void updateMap(); // once a frame: moves the view a step towards mapOffset
-void drawMap();
+void drawMap(uint8_t rows = MAP_TILES_HEIGHT_MAX_VISIBLE); // `rows` of the screen, from the top
+// Darkens the full width of the screen from y down, h pixels, as land not bought yet; `fence`: on its top edge.
+void drawLockedLand(int y, int h, bool fence);
 
 // Tile at (x, y); MAP_EMPTY outside the map.
 uint8_t getTileAt(int x, int y);
