@@ -2,6 +2,7 @@
 #include "../../config.h"
 #include "../game/Game.h"
 #include "../game/SaveGame.h"
+#include "../game/Sounds.h"
 #include "../map/Map.h"
 #include "../sprites/icons.h"
 #include "../sprites/ui.h"
@@ -31,6 +32,7 @@ bool shopOpen() {
 
 void openShop() {
     open = true;
+    sfx(Sfx::Open);
     flash = 0;
 }
 
@@ -50,6 +52,7 @@ void updateShop() {
     }
     if (chgame.justPressed(BTN_TURN) || chgame.justPressed(START_BUTTON)) {
         open = false;
+        sfx(Sfx::Close);
         requestSave(); // a good moment: what was bought is kept
         return;
     }
@@ -58,6 +61,9 @@ void updateShop() {
     }
     if (chgame.justPressed(DOWN_BUTTON)) {
         row = row < SHOP_ROWS - 1 ? row + 1 : 0;
+    }
+    if (chgame.justPressed(UP_BUTTON | DOWN_BUTTON)) {
+        sfx(Sfx::Cursor);
     }
     if (row < firstRow) {
         firstRow = row;
@@ -80,6 +86,8 @@ void updateShop() {
         }
         flash = 12;
         flashOk = ok;
+        sfx(!ok ? Sfx::Deny : row == SHOP_ROW_LAND ? Sfx::Land
+                                                          : Sfx::Buy);
     }
 }
 

@@ -4,6 +4,7 @@
 #include "src/entities/Entity.h"
 #include "src/game/Game.h"
 #include "src/game/SaveGame.h"
+#include "src/game/Sounds.h"
 #include "src/map/Map.h"
 #include "src/ui/Ui.h"
 
@@ -17,6 +18,7 @@ void setup() {
     pal::setFx(C_DARK_BLUE, SPRITE_PALETTE[C_DARK_BLUE]);
     pal::setFx(SPRITE_TRANSPARENT, SPRITE_PALETTE[SPRITE_TRANSPARENT]);
     gfx_setFont(&CHGfx_Tiny3x5);    // default font: 3x5 pixels, y of gfx_text is the baseline
+    initSounds(); // before loadGame, which may turn the sound off
     initMap();
     initEntities();
     initUi();
@@ -27,8 +29,10 @@ void setup() {
 }
 
 void loop() {
-    if (!chgame.nextFrame())
-        return; // 60 times a second
+    if (!chgame.nextFrame()) { // 60 times a second
+        __WFI();               // sleep until an interrupt: saves the battery, and an emulator's time
+        return;
+    }
     chgame.pollButtons();
 
     updateUi();
@@ -38,7 +42,14 @@ void loop() {
     }
     updateMap();
     pal::tick();
+    updateLed();
 
+    // The game runs at 60 a second but draws at 30, which leaves the time for a full mine and the sound.
+    static bool drawNow = false;
+    drawNow = !drawNow;
+    if (!drawNow) {
+        return;
+    }
     gfx_wait(); // the last frame has gone out: draw the next
     updateSave(); // writes flash through CHGfx's scratch buffer: only while no flush runs
     pal::commit();

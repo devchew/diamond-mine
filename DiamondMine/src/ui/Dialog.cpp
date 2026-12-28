@@ -1,9 +1,10 @@
 #include "Dialog.h"
 #include "../../config.h"
+#include "../game/Sounds.h"
 #include "../sprites/ui.h"
 
 #define DIALOG_QUEUE 8
-#define TOAST_FRAMES 120
+#define TOAST_FRAMES 60 // drawn ones, 30 a second
 
 struct Message {
     const char *title;
@@ -24,6 +25,7 @@ void dialogPush(const char *title, const char *text) {
     queue[(queueHead + queueCount) % DIALOG_QUEUE] = {title, text};
     if (queueCount == 0) {
         openedAt = 0;
+        sfx(Sfx::Message);
     }
     queueCount++;
 }
@@ -48,6 +50,7 @@ void updateDialog() {
     if (chgame.justPressed(BTN_TURN)) {
         queueHead = (queueHead + 1) % DIALOG_QUEUE;
         queueCount--;
+        sfx(Sfx::Pick);
         openedAt = 0;
     }
 }

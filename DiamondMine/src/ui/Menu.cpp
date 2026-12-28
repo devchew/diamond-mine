@@ -3,18 +3,21 @@
 #include "../../config.h"
 #include "../game/Game.h"
 #include "../game/SaveGame.h"
+#include "../game/Sounds.h"
 #include "../sprites/ui.h"
 
 #define MENU_SAVE 0
 #define MENU_ALT 1
 #define MENU_SWAP 2
-#define MENU_NEW_GAME 3
-#define MENU_ROWS 4
+#define MENU_SOUND 3
+#define MENU_MUSIC 4
+#define MENU_NEW_GAME 5
+#define MENU_ROWS 6
 
 #define MENU_X 14
 #define MENU_W 100
-#define MENU_Y 18
-#define MENU_ROW_H 14
+#define MENU_Y 10
+#define MENU_ROW_H 13
 #define MENU_TOP (MENU_Y + 14) // the first row, under the title
 
 static bool open = false;
@@ -27,6 +30,7 @@ bool menuOpen() {
 
 void openMenu() {
     open = true;
+    sfx(Sfx::Open);
     row = 0;
     confirmNewGame = false;
 }
@@ -34,10 +38,12 @@ void openMenu() {
 void updateMenu() {
     if (chgame.justPressed(BTN_TURN) || chgame.justPressed(START_BUTTON)) {
         open = false;
+        sfx(Sfx::Close);
         return;
     }
     if (chgame.justPressed(UP_BUTTON | DOWN_BUTTON)) {
         confirmNewGame = false;
+        sfx(Sfx::Cursor);
     }
     if (chgame.justPressed(UP_BUTTON) && row > 0) {
         row--;
@@ -56,12 +62,19 @@ void updateMenu() {
         bool &on = row == MENU_ALT ? altMode : swapAB;
         on = !on;
         gameDirty = true; // kept with the game
+    } else if (row == MENU_SOUND) {
+        setSoundOn(!soundOn());
+        gameDirty = true;
+    } else if (row == MENU_MUSIC) {
+        setMusicOn(!musicOn());
+        gameDirty = true;
     } else if (confirmNewGame) {
         open = false;
         newGame();
     } else {
         confirmNewGame = true;
     }
+    sfx(Sfx::Pick); // last: heard when the sound has just come on
 }
 
 // In the built-in 5x7 font (y = the top of the glyphs), like the shop and the messages.
@@ -91,13 +104,17 @@ void drawMenu() {
         }
         const char *name = r == MENU_SAVE ? "Save game" : r == MENU_ALT               ? "Alt mode"
                                                       : r == MENU_SWAP                ? "Swap A/B"
+                                                      : r == MENU_SOUND               ? "Sound"
+                                                      : r == MENU_MUSIC               ? "Music"
                                                       : !(selected && confirmNewGame) ? "New game"
                                                       : swapAB                        ? "Sure? A again"
                                                                                       : "Sure? B again";
-        bigText(MENU_X + 7, y + 3, name, r == MENU_NEW_GAME && confirmNewGame ? C_RED : C_WHITE);
-        if (r == MENU_ALT || r == MENU_SWAP) {
-            bool on = r == MENU_ALT ? altMode : swapAB;
-            bigText(MENU_X + MENU_W - 25, y + 3, on ? "On" : "Off", on ? C_GREEN : C_STONE);
+        bigText(MENU_X + 7, y + 2, name, r == MENU_NEW_GAME && confirmNewGame ? C_RED : C_WHITE);
+        if (r == MENU_ALT || r == MENU_SWAP || r == MENU_SOUND || r == MENU_MUSIC) {
+            bool on = r == MENU_ALT ? altMode : r == MENU_SWAP  ? swapAB
+                                      : r == MENU_SOUND ? soundOn()
+                                                        : musicOn();
+            bigText(MENU_X + MENU_W - 25, y + 2, on ? "On" : "Off", on ? C_GREEN : C_STONE);
         }
     }
 
