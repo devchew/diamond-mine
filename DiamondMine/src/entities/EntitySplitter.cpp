@@ -11,7 +11,7 @@
 // side it waits at the centre. The turn is kept in animTicks (unused: the splitter has no working frames).
 #define SPLITTER_CENTRE 128
 #define SPLITTER_EDGE 255
-#define SPLITTER_GAP 128 // as on a belt
+#define SPLITTER_GAP 128                // as on a belt
 #define splitterTurn(e) ((e).animTicks) // 0: left next, 1: right next
 
 static const uint8_t *const SPLITTER_SPRITES[4] = {SPR_SPLITTER_U[0], SPR_SPLITTER_R[0], SPR_SPLITTER_D[0], SPR_SPLITTER_L[0]};
@@ -98,29 +98,50 @@ static bool entitySplitterAccept(Entity &entity, uint8_t itemType, uint8_t fromS
     return true;
 }
 
-// Each item: from the back edge to the centre, then on to the side it turned to.
+// The box over the middle of each sprite (by direction), in px of the cell, its outline included. Items
+// ride under it: drawn first, then this part of the sprite again over them, so they go in at the back
+// and come out at a side.
+struct SplitterBox {
+    uint8_t x0, y0, x1, y1;
+};
+static const SplitterBox SPLITTER_BOX[4] = {{1, 3, 14, 10}, {3, 1, 12, 14}, {1, 3, 14, 10}, {3, 1, 12, 14}};
+
+// Each item: from the back edge to the centre, then on to the side it turned to; the box over them.
 static void entitySplitterDrawItem(Entity &entity) {
     const int half = GRID_SIZE / 2;
-    for (uint8_t i = 0; i < MAX_ITEM_SLOTS; i++) {
-        const ItemSlot &s = entity.itemSlots[i];
-        if (s.itemType == ITEM_NONE) {
-            break;
-        }
-        int px = entity.x * GRID_SIZE + half, py = mapScreenY(entity.y) + half;
-        if (s.progress <= SPLITTER_CENTRE) {
+    const int cx = entity.x * GRID_SIZE, cy = mapScreenY(entity.y);
+    const ItemSlot *s = entity.itemSlots;
+    if (s[0].itemType == ITEM_NONE) {
+        return; // kept packed: nothing to cover
+    }
+    for (uint8_t i = 0; i < MAX_ITEM_SLOTS && s[i].itemType != ITEM_NONE; i++) {
+        int px = cx + half, py = cy + half;
+        if (s[i].progress <= SPLITTER_CENTRE) {
             uint8_t d = entity.direction & 3;
-            int back = half - s.progress * half / SPLITTER_CENTRE; // px behind the centre
+            int back = half - s[i].progress * half / SPLITTER_CENTRE; // px behind the centre
             px -= DIR_DX[d] * back;
             py -= DIR_DY[d] * back;
         } else {
-            int on = (s.progress - SPLITTER_CENTRE) * half / (SPLITTER_EDGE - SPLITTER_CENTRE); // px past the centre
-            px += DIR_DX[s.inDir] * on;
-            py += DIR_DY[s.inDir] * on;
+            int on = (s[i].progress - SPLITTER_CENTRE) * half / (SPLITTER_EDGE - SPLITTER_CENTRE); // px past the centre
+            px += DIR_DX[s[i].inDir] * on;
+            py += DIR_DY[s[i].inDir] * on;
         }
-        gfx_blit(SPR_ITEMS[s.itemType], px - ITEM_W / 2, py - ITEM_H / 2, ITEM_W, ITEM_H, SPRITE_TRANSPARENT);
+        gfx_blit(SPR_ITEMS[s[i].itemType], px - ITEM_W / 2, py - ITEM_H / 2, ITEM_W, ITEM_H, SPRITE_TRANSPARENT);
     }
-    const ItemSlot &f = entity.itemSlots[0];
-    if (f.itemType != ITEM_NONE && (f.progress == SPLITTER_CENTRE || f.progress == SPLITTER_EDGE)) {
+
+    // The box again, over the items: the sprite drawn once more, clipped to it (and to the map).
+    const SplitterBox &b = SPLITTER_BOX[entity.direction & 3];
+    const int mapBottom = MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE;
+    int top = cy + b.y0, bottom = cy + b.y1 + 1;
+    top = top < 0 ? 0 : top;
+    bottom = bottom > mapBottom ? mapBottom : bottom;
+    if (bottom > top) {
+        gfx_setClip(cx + b.x0, top, b.x1 - b.x0 + 1, bottom - top);
+        entityDrawSprite(entity); // the same frame as the one under it
+        gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, mapBottom); // back to drawEntities' clip
+    }
+
+    if (s[0].progress == SPLITTER_CENTRE || s[0].progress == SPLITTER_EDGE) {
         entityDrawBlocked(entity); // neither side has room / its side has none
     }
 }
