@@ -9,7 +9,7 @@ You bought a narrow but very long plot; you can only afford its first metres, an
 Drills mine the ore under them (coal, iron, copper, silver, diamonds), belts carry it to a ramp of the loading bay at
 the top, and the bay sells everything it gets. Contracts pay a bonus; a smelter turns ore into bars worth more, and
 silver must go through a crusher first (each machine tells what an ore is for when the first drill goes on it); a
-splitter shares one belt out to its left, front and right. The shop sells machines, faster belts and the next rows of
+splitter shares one belt out to its left and right. The shop sells machines, faster belts and the next rows of
 land; the mine keeps working while it is open. Selling the first diamond wins.
 Rocks block the land under them until late in the game, when the shop sells dynamite: pick it in the hotbar and
 press A on a rock to blow it up.

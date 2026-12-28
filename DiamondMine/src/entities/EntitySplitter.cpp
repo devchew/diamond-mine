@@ -5,16 +5,22 @@
 
 // itemSlots[0]: the item going through; its progress runs from the back edge (0) to the centre
 // (SPLITTER_CENTRE), at the belts' speed, where it waits for a side to take it.
-// itemSlots[1].progress: the side to try first next time, 0 left, 1 front, 2 right.
+// itemSlots[1].progress: the side to try first next time, 0 left, 1 right.
 #define SPLITTER_CENTRE 128
 
-static const uint8_t *const SPLITTER_SPRITES[4] = {SPR_SPLITTER_U, SPR_SPLITTER_R, SPR_SPLITTER_D, SPR_SPLITTER_L};
+// By direction, frame 0 here.
+static const uint8_t *const SPLITTER_SPRITES[4] = {SPR_SPLITTER_U[0], SPR_SPLITTER_R[0], SPR_SPLITTER_D[0], SPR_SPLITTER_L[0]};
+#define SPLITTER_FRAMES SPR_SPLITTER_D_FRAMES
+static_assert(SPR_SPLITTER_U_FRAMES == SPLITTER_FRAMES && SPR_SPLITTER_R_FRAMES == SPLITTER_FRAMES && SPR_SPLITTER_L_FRAMES == SPLITTER_FRAMES,
+              "every splitter sprite has the same number of frames");
 
 static void entitySplitterInit(Entity &entity) {
     uint8_t d = entity.direction & 3;
     entity.sprite = SPLITTER_SPRITES[d];
+    entity.idleFrames = SPLITTER_FRAMES; // its belts always run; idle frames go at the belts' pace (beltAnimTicks)
+    entity.workingFrames = 0;
     entity.actionName = "Rotate";
-    entity.ioDirection = IO_IN((d + 2) & 3) | IO_OUT((d + 3) & 3) | IO_OUT(d) | IO_OUT((d + 1) & 3);
+    entity.ioDirection = IO_IN((d + 2) & 3) | IO_OUT((d + 3) & 3) | IO_OUT((d + 1) & 3); // in at the back, out at the left and right
 }
 
 static void entitySplitterUpdate(Entity &entity) {
@@ -31,11 +37,11 @@ static void entitySplitterUpdate(Entity &entity) {
         s.progress = SPLITTER_CENTRE; // at the centre: out at once if a side has room
     }
     uint8_t &turn = entity.itemSlots[1].progress;
-    for (uint8_t i = 0; i < 3; i++) {
-        uint8_t side = (turn + i) % 3;
-        if (entityPush(entity, (entity.direction + 3 + side) & 3, s.itemType)) {
+    for (uint8_t i = 0; i < 2; i++) {
+        uint8_t side = (turn + i) & 1;
+        if (entityPush(entity, (entity.direction + (side ? 1 : 3)) & 3, s.itemType)) {
             s = ItemSlot{};
-            turn = (side + 1) % 3;
+            turn = side ^ 1;
             return;
         }
     }
