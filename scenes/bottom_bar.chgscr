@@ -209,17 +209,6 @@
     {
       "type": "rect",
       "color": 2,
-      "x": 91,
-      "y": 99,
-      "w": 16,
-      "h": 16,
-      "fill": false,
-      "radius": 1,
-      "id": "emxw175vdb"
-    },
-    {
-      "type": "rect",
-      "color": 2,
       "x": 111,
       "y": 99,
       "w": 16,
@@ -236,7 +225,7 @@
       "frameParam": "",
       "transparent": true,
       "x": 113,
-      "y": 99,
+      "y": 101,
       "id": "emxw17cm0d",
       "name": "slot remove icon"
     },
@@ -254,6 +243,17 @@
       "name": "slot remove label"
     },
     {
+      "type": "rect",
+      "color": 2,
+      "x": 94,
+      "y": 99,
+      "w": 16,
+      "h": 16,
+      "fill": false,
+      "radius": 1,
+      "id": "emy7g8vs1c"
+    },
+    {
       "type": "sprite",
       "sprite": "SPR_CRUSHER",
       "frame": 0,
@@ -262,6 +262,136 @@
       "x": 39,
       "y": 101,
       "id": "emxw2bfxa0"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_SPLITTER",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 57,
+      "y": 101,
+      "id": "emy7g3kj30"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_DYNAMITE",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 96,
+      "y": 101,
+      "id": "emy7g3p1g1"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CRUSHER_D",
+      "frame": 2,
+      "frameParam": "",
+      "transparent": true,
+      "x": 11,
+      "y": 49,
+      "id": "emy7g541l2"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_SMELTER_D",
+      "frame": 2,
+      "frameParam": "",
+      "transparent": true,
+      "x": 29,
+      "y": 49,
+      "id": "emy7g5cdy3"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_SPLITTER_U",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 86,
+      "y": 54,
+      "id": "emy7g5gsc4"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_U",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 11,
+      "y": 65,
+      "id": "emy7g5r715"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_U",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 29,
+      "y": 65,
+      "id": "emy7g5tj26"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_U",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 86,
+      "y": 70,
+      "id": "emy7g5vlx7"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_U",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 11,
+      "y": 33,
+      "id": "emy7g5xrk8"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_U",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 29,
+      "y": 33,
+      "id": "emy7g5zxl9"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_L",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 70,
+      "y": 54,
+      "id": "emy7g63vsa"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_CONVEYOR_R",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 102,
+      "y": 54,
+      "id": "emy7g68w4b"
+    },
+    {
+      "type": "sprite",
+      "sprite": "SPR_SMELTER",
+      "frame": 0,
+      "frameParam": "",
+      "transparent": true,
+      "x": 75,
+      "y": 101,
+      "id": "emy7g96bcd"
     }
   ]
 }
