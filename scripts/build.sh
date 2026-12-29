@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
-# Compile the sketch. Usage: build.sh [rev1|rev0]   (default rev1)
+# Compile the sketch for both boards, or only the given ones. Each board gets its own folder:
+# build/rev0/ and build/rev1/. Usage: build.sh [rev0|rev1]...   (default: both)
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_cli
 require_rosetta
 
-BOARD="${1:-rev1}"
-FQBN="$(fqbn_for "$BOARD")"
+[ $# -gt 0 ] || set -- rev0 rev1
 
-echo "== Building $SKETCH_NAME for $FQBN =="
-"$ARDUINO_CLI" compile --fqbn "$FQBN" --output-dir "$BUILD_DIR" "$SKETCH"
-echo "== Output: $BUILD_DIR/$SKETCH_NAME.ino.bin =="
+# Reject a wrong name before compiling anything.
+for BOARD in "$@"; do fqbn_for "$BOARD" >/dev/null; done
+
+for BOARD in "$@"; do
+  FQBN="$(fqbn_for "$BOARD")"
+  OUT_DIR="$(build_dir_for "$BOARD")"
+  echo "== Building $SKETCH_NAME for $FQBN =="
+  "$ARDUINO_CLI" compile --fqbn "$FQBN" --output-dir "$OUT_DIR" "$SKETCH"
+  echo "== Output: $OUT_DIR/$SKETCH_NAME.ino.bin =="
+done

@@ -80,11 +80,22 @@ require_rosetta() {
   fi
 }
 
+# Board options: smallest code, and USB for uploads only (the game does not use Serial).
+FQBN_OPTIONS="usb=uploadonly,opt=oslto"
+
 # fqbn_for <rev1|rev0>
 fqbn_for() {
   case "${1:-rev1}" in
-    rev1|rev1.5) echo "CHGame:ch32v:rev1" ;;
-    rev0)        echo "CHGame:ch32v:rev0" ;;
+    rev1|rev1.5) echo "$CHGAME_CORE:rev1:$FQBN_OPTIONS" ;;
+    rev0)        echo "$CHGAME_CORE:rev0:$FQBN_OPTIONS" ;;
     *) echo "error: unknown board '$1' (use rev1 or rev0)" >&2; return 1 ;;
+  esac
+}
+
+# build_dir_for <rev1|rev0>: where build.sh puts that board's files.
+build_dir_for() {
+  case "${1:-rev1}" in
+    rev1.5) echo "$BUILD_DIR/rev1" ;;
+    *)      echo "$BUILD_DIR/${1:-rev1}" ;;
   esac
 }

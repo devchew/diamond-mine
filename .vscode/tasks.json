@@ -20,7 +20,7 @@
     {
       "label": "CHGame: Build",
       "type": "shell",
-      "command": "bash scripts/build.sh rev1",
+      "command": "bash scripts/build.sh",
       "group": {
         "kind": "build",
         "isDefault": true
@@ -30,7 +30,7 @@
     {
       "label": "CHGame: Zbuduj i wgraj do rpiconsole",
       "type": "shell",
-      "command": "scp build/DiamondMine.ino.chg \"game@game.home:roms/chgame/Diamond Mine.chg\" && ssh game@game.home 'sudo systemctl restart getty@tty1' && echo '== Wgrane na rpiconsole, RetroArch uruchomiony ponownie =='",
+      "command": "scp build/rev1/DiamondMine.ino.chg \"game@game.home:roms/chgame/Diamond Mine.chg\" && ssh game@game.home 'sudo systemctl restart getty@tty1' && echo '== Wgrane na rpiconsole, RetroArch uruchomiony ponownie =='",
       "dependsOn": "CHGame: Build",
       "problemMatcher": []
     }

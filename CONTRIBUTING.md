@@ -36,8 +36,8 @@ and generates the IntelliSense config (see below).
 ## Build
 
 ```bash
-bash scripts/build.sh          # compile for Rev1 -> build/DiamondMine.ino.bin (.hex/.elf/.chg)
-bash scripts/build.sh rev0     # compile for the legacy Rev0 board
+bash scripts/build.sh          # compile for both boards -> build/rev0/ and build/rev1/, DiamondMine.ino.bin (.hex/.elf/.chg)
+bash scripts/build.sh rev1     # compile for one board only: rev1 or rev0
 ```
 
 VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds. The sprite and scene headers the
@@ -156,7 +156,7 @@ switches the font and then switches back.
 
 The game runs in the [CHGame Emulator](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator)
 extension for VS Code (`devchew.chgame-emulator`, recommended by the workspace in `.vscode/extensions.json`).
-It is configured in `chgame.ini` (`[emulator]`): it runs `build/DiamondMine.ino.chg` on the Rev1 board and reloads it after
+It is configured in `chgame.ini` (`[emulator]`): it runs `build/rev1/DiamondMine.ino.chg` on the Rev1 board and reloads it after
 every build, so just press **Ctrl+Shift+B** / **Cmd+Shift+B** and watch it restart.
 
 ## IntelliSense (VS Code)
@@ -186,7 +186,7 @@ bash scripts/web.sh --no-build # assemble _site/ from the last build
 ## Releases
 
 Every push to `master` also publishes a new [GitHub release](https://github.com/devchew/diamond-mine/releases)
-(`.github/workflows/release.yml`) with the game built for Rev1: `.chg`, `.bin` and `.hex`. The version is
+(`.github/workflows/release.yml`) with the game built for Rev0 and Rev1: `.chg`, `.bin` and `.hex` for each. The version is
 `v1.0.<run number>`; for a bigger version change `VERSION_PREFIX` in the workflow.
 
 ## Flashing a device
