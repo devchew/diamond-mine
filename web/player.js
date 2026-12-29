@@ -32,7 +32,8 @@
     message.hidden = !text;
   }
 
-  function fail(text) {
+  function fail(text, reason) {
+    stats.track("game-error", { reason });
     state = "failed";
     say(text);
     $("start").hidden = false;
@@ -44,6 +45,7 @@
     // A half-started emulator cannot be started twice in one page.
     if (window.Module) { location.reload(); return; }
     state = "loading";
+    const asked = performance.now();
     $("start").hidden = true;
     say("Loading the game...");
 
@@ -53,7 +55,7 @@
       if (!response.ok) throw new Error(response.status);
       rom = new Uint8Array(await response.arrayBuffer());
     } catch {
-      fail("Could not load the game. Check your connection.");
+      fail("Could not load the game. Check your connection.", "rom");
       return;
     }
 
@@ -61,7 +63,7 @@
     window.Module = {
       canvas: $("canvas"),
       locateFile: (file) => file + version,
-      onAbort: () => fail("The emulator stopped working."),
+      onAbort: () => fail("The emulator stopped working.", "abort"),
       postRun: [() => {
         const { FS } = Module;
         FS.syncfs(true, () => { // the saves, from the browser's storage
@@ -69,7 +71,7 @@
           try { FS.mkdir("/roms"); } catch { /* exists */ }
           FS.writeFile(ROM_PATH, rom);
           if (!Module.ccall("chg_web_load", "number", ["string"], [ROM_PATH])) {
-            fail("The emulator could not start the game.");
+            fail("The emulator could not start the game.", "start");
             return;
           }
           state = "running";
@@ -77,6 +79,8 @@
           $("poster").pause();
           $("poster").hidden = true;
           player.classList.add("started");
+          const saved = stats.watch(FS, () => state === "running" && !paused && !document.hidden);
+          stats.track("game-ready", { seconds: Math.round((performance.now() - asked) / 100) / 10, saved });
           update();
         });
       }],
@@ -86,7 +90,7 @@
     script.onerror = () => {
       delete window.Module;
       script.remove();
-      fail("Could not load the emulator. Check your connection.");
+      fail("Could not load the emulator. Check your connection.", "emulator");
     };
     document.body.append(script);
   }
@@ -302,7 +306,12 @@
 
   function play(e) {
     const touch = e.pointerType === "touch" || matchMedia("(pointer: coarse)").matches;
+    const resuming = paused;
     if (touch) enter(true);
+    if (resuming) stats.track("game-continue");
+    else if (state === "idle") {
+      stats.track("game-start", { controls: touch ? "touch" : "keyboard", button: this.id === "start" ? "screen" : "header" });
+    } else if (state === "failed") stats.track("game-retry");
     if (state === "running") {
       $("start").hidden = true;
       setPaused(false);
@@ -324,6 +333,7 @@
     store.set("diamondmine_sound", soundOn ? "1" : "0");
     updateAudio();
     update();
+    stats.track("game-sound", { on: soundOn });
   });
 
   let resetTimer = 0;
@@ -335,6 +345,7 @@
   $("reset").addEventListener("click", () => {
     if (!resetTimer) { askReset(true); return; }
     askReset(false);
+    stats.track("game-reset");
     if (menuOpen()) setMenu(false);
     press("reset");
     release("reset");
@@ -345,6 +356,7 @@
   $("fullscreen").hidden = !document.fullscreenEnabled;
   $("fullscreen").addEventListener("click", () => {
     if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    stats.track("game-fullscreen");
     enter(false); // does nothing when a phone already plays over the whole window
     player.requestFullscreen().then(() => { if (menuOpen()) setMenu(false); }).catch(() => {});
   });
