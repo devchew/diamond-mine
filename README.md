@@ -55,7 +55,9 @@ In the browser:
 | A / B | X or Space / Z |
 | START / SELECT | Enter / Right Shift or Backspace |
 
-F2 reset, P pause, hold Tab to fast-forward, F10 screenshot, F11 fullscreen.
+F2 reset, P pause, hold Tab to fast-forward, F10 screenshot, Esc to let go of the keyboard.
+
+On a phone or a tablet, the buttons are on the screen.
 
 ## Menu
 

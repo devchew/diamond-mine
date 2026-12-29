@@ -16,7 +16,7 @@ machines with their directions, but not the items on belts.
 ## Prerequisites
 
 - Arduino IDE 2.x (its bundled `arduino-cli` is used), or `arduino-cli` on PATH (`brew install arduino-cli` on macOS)
-- Python 3, only for `scripts/web.sh --serve` (the local web preview)
+- Python 3, only for `scripts/web.sh --serve` (the local web preview) and `scripts/web_sprites.py`
 - Windows: Git for Windows (Git Bash)
 - macOS on Apple Silicon: Rosetta 2. The CHGame RISC-V compiler only ships as an Intel binary for macOS:
 
@@ -182,6 +182,16 @@ To preview it locally:
 bash scripts/web.sh --serve    # build, assemble _site/, serve on http://127.0.0.1:8000/
 bash scripts/web.sh --no-build # assemble _site/ from the last build
 ```
+
+The page is in `web/`, plain HTML, CSS and JavaScript:
+
+- `index.html` and `style.css`: the landing page and the look of the player. `scripts/web.sh` replaces the `@...@` marks
+  with versions and copies the `screenshots/` the page uses.
+- `player.js`: starts the emulator after a click on *Play* and turns the on-screen buttons into its keys. On a touch
+  screen the game opens over the whole window.
+- `img/`: sprites of the game as PNGs. After changing one of them, run `python3 scripts/web_sprites.py`.
+
+The plain emulator page is still there, at `CHGame_Emulator.html?board=rev1&rom=DiamondMine.bin`.
 
 ## Releases
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Assemble the web version in _site/: the CHGame web emulator, the game's .bin and an
-# index.html that starts it. GitHub Pages serves this folder (.github/workflows/page.yml).
+# Assemble the web version in _site/: the CHGame web emulator, the game's .bin and the
+# landing page from web/ that starts it. GitHub Pages serves this folder (.github/workflows/page.yml).
 # Usage: web.sh [--no-build] [--serve]
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -44,27 +44,21 @@ cp "$BIN" "$SITE_DIR/$SKETCH_NAME.bin"
 # Cache-buster, so browsers fetch the new .bin after each deploy.
 VER="$(sha256_of "$BIN" | cut -c1-12)"
 ROM="$SKETCH_NAME.bin?v=$VER"
-PLAY="CHGame_Emulator.html?board=rev1&rom=$SKETCH_NAME.bin%3Fv%3D$VER"
-PLAY_HTML="CHGame_Emulator.html?board=rev1&amp;rom=$SKETCH_NAME.bin%3Fv%3D$VER"
-
 cat > "$SITE_DIR/games.json" <<EOF
 [{"file": "$ROM", "name": "Diamond Mine", "board": "rev1"}]
 EOF
 
-cat > "$SITE_DIR/index.html" <<EOF
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Diamond Mine</title>
-<meta http-equiv="refresh" content="0; url=$PLAY_HTML">
-<script>location.replace("$PLAY" + location.hash);</script>
-</head>
-<body>
-<p><a href="$PLAY_HTML">Play Diamond Mine in the CHGame emulator</a></p>
-</body>
-</html>
-EOF
+# The landing page. Its @...@ marks are versions, so browsers fetch what changed.
+cp -R "$ROOT/web"/. "$SITE_DIR"/
+mkdir -p "$SITE_DIR/screenshots"
+grep -oE 'screenshots/[A-Za-z0-9_]+\.(png|mp4)' "$ROOT/web/index.html" | sort -u | while read -r shot; do
+  cp "$ROOT/$shot" "$SITE_DIR/$shot"
+done
+cat "$ROOT/web/style.css" "$ROOT/web/player.js" > "$SITE_DIR/.version"
+SITE_VER="$(sha256_of "$SITE_DIR/.version" | cut -c1-12)"
+rm "$SITE_DIR/.version"
+sed -e "s/@ROM_VERSION@/$VER/g" -e "s/@SITE_VERSION@/$SITE_VER/g" -e "s/@EMU_VERSION@/$EMU_VERSION/g" \
+  "$ROOT/web/index.html" > "$SITE_DIR/index.html"
 
 echo "== Site ready: $SITE_DIR =="
 
