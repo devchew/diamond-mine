@@ -197,9 +197,12 @@ The plain emulator page is still there, at `CHGame_Emulator.html?board=rev1&rom=
 
 ## Releases
 
-Every push to `master` also publishes a new [GitHub release](https://github.com/devchew/diamond-mine/releases)
-(`.github/workflows/release.yml`) with the game built for Rev0 and Rev1: `.chg`, `.bin` and `.hex` for each. The version is
+A push to `master` that changes the game (`DiamondMine/` or `scripts/build.sh`) also publishes a new
+[GitHub release](https://github.com/devchew/diamond-mine/releases) (`.github/workflows/release.yml`) with the game built for Rev0 and Rev1: `.chg`, `.bin` and `.hex` for each. The version is
 `v1.0.<run number>`; for a bigger version change `VERSION_PREFIX` in the workflow.
+
+To publish one without such a change, for example after changing the board options in `scripts/common.sh`, run
+*Release game* by hand from the *Actions* tab, on `master`.
 
 ## Flashing a device
 
