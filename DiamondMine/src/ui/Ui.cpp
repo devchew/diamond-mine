@@ -1,26 +1,23 @@
 #include "Ui.h"
 #include "Dialog.h"
 #include "Menu.h"
-#include "Shop.h"
+#include "Summary.h"
 #include "../entities/Entity.h"
 #include "../game/Game.h"
+#include "../game/Items.h"
 #include "../game/Sounds.h"
 #include "../map/Map.h"
 #include "../sprites/ui.h"
 #include "../sprites/icons.h"
 
 uint8_t cursorX = 6;
-uint8_t cursorY = 3;
+uint8_t cursorY = LOADING_BAY_ROWS;
 uint8_t selectedHotbarPosition = 0;
 
-// The machines in the hotbar, left to right; a slot shows once its machine is unlocked.
+// The machines in the hotbar, left to right.
 static const uint8_t HOTBAR[] = {ENTITY_CONVEYOR, ENTITY_DRILL, ENTITY_SMELTER, ENTITY_SPLITTER, ENTITY_CRUSHER};
 #define HOTBAR_SLOTS (sizeof(HOTBAR) / sizeof(HOTBAR[0]))
-#define HOTBAR_POSITION_DYNAMITE 5 // a slot of its own once the shop sells dynamite
-#define HOTBAR_POSITION_DEMOLISH 6
-
-#define BLAST_FRAMES 24
-static uint8_t blastX, blastY, blastFrames = 0; // the explosion being drawn, frames left
+#define HOTBAR_POSITION_DEMOLISH HOTBAR_SLOTS
 
 // entity to icon mapping
 static const uint8_t *const entityIcons[ENTITY_TYPE_COUNT] = {
@@ -31,7 +28,6 @@ static const uint8_t *const entityIcons[ENTITY_TYPE_COUNT] = {
     nullptr, // ENTITY_RAMP: never in the hotbar
     SPR_CRUSHER,
     SPR_SPLITTER};
-static_assert(HOTBAR_SLOTS <= HOTBAR_POSITION_DYNAMITE, "the machines' slots end before the dynamite's");
 
 static void highlightCell(int x, int cellY) {
     // dashed rectangle around the map cell at (x, cellY)
@@ -56,44 +52,18 @@ static void drawSlot(int x, int y, const uint8_t *icon, const char *text, const 
     }
 }
 
+// The machines with their prices, then REM.
 static void drawHotbar() {
     gfx_fillRect(0, 98, 128, 18, C_GREY); // background
 
     for (uint8_t i = 0; i < HOTBAR_SLOTS; i++) {
         uint8_t type = HOTBAR[i];
-        if (!entityUnlocked(type)) {
-            drawSlot(1 + i * 18, 99, nullptr, nullptr, false);
-            continue;
-        }
-        char count[6];
-        fmtInt(count, stock[type]);
-        drawSlot(1 + i * 18, 99, entityIcons[type], count, selectedHotbarPosition == i);
-    }
-
-    if (dynamiteUnlocked()) {
-        char count[6];
-        fmtInt(count, dynamite);
-        drawSlot(1 + HOTBAR_POSITION_DYNAMITE * 18, 99, SPR_DYNAMITE, count, selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE);
+        char price[6];
+        fmtInt(price, entityPrice(type));
+        drawSlot(1 + i * 18, 99, entityIcons[type], price, selectedHotbarPosition == i);
     }
 
     drawSlot(111, 99, SPR_DEMOLISH, "REM", selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH);
-}
-
-// A flash and a ring of fire growing out of the cell blown up.
-static void drawBlast() {
-    if (blastFrames == 0) {
-        return;
-    }
-    blastFrames -= 2; // drawn every other frame
-    int t = BLAST_FRAMES - blastFrames; // 1 .. BLAST_FRAMES
-    int cx = blastX * GRID_SIZE + GRID_SIZE / 2, cy = mapScreenY(blastY) + GRID_SIZE / 2;
-    gfx_setClip(0, 0, MAP_TILES_WIDTH * GRID_SIZE, MAP_TILES_HEIGHT_MAX_VISIBLE * GRID_SIZE);
-    if (t < 6) {
-        gfx_fillCircle(cx, cy, 2 + t * 2, C_WHITE);
-    }
-    gfx_circle(cx, cy, 3 + t, C_GOLD);
-    gfx_circle(cx, cy, 2 + t / 2, C_RED);
-    gfx_resetClip();
 }
 
 // A black box with a frame, stuck to an edge of the screen (or the hotbar): only the corner pointing
@@ -109,24 +79,29 @@ static void drawPanel(int x0, int y0, int x1, int y1, bool left, bool top) {
     gfx_resetClip();
 }
 
-// Money on the left, the contract on the right, stuck to the top of the screen.
+// The cost of the machines on the left, the time in the middle, the goal on the right, stuck to the top of
+// the screen.
 static void drawHud() {
     char buf[24];
-    fmtCash(buf, money);
+    fmtMoney(buf, gameCost());
     int w = gfx_textWidth(buf);
     drawPanel(0, 0, w + 3, 8, true, true); // round at the bottom right
     gfx_text(2, 6, buf, C_GOLD);
 
-    if (contractActive()) {
-        char *p = fmtStr(buf, itemName(contractItem()));
-        p = fmtStr(p, " ");
-        p = fmtInt(p, contractDelivered());
+    char *p = buf;
+    if (phase == Phase::Run) {
+        fmtTenths(buf, gameTime());
+        gfx_fillRect(48, 0, 31, 8, C_BLACK);
+        gfx_text(51, 6, buf, C_WHITE);
+        p = fmtInt(p, gameDelivered());
         p = fmtStr(p, "/");
-        fmtInt(p, contractAmount());
-        w = gfx_textWidth(buf);
-        drawPanel(126 - w - 3, 0, 127, 8, false, true); // round at the bottom left
-        gfx_text(126 - w, 6, buf, C_WHITE);
     }
+    fmtInt(p, challenge().amount);
+    w = gfx_textWidth(buf) + ITEM_W + 2;
+    drawPanel(126 - w - 3, 0, 127, 9, false, true); // round at the bottom left
+    gfx_fillRect(126 - w - 1, 0, ITEM_W + 2, 9, C_EARTH); // coal does not show on black
+    gfx_blit(SPR_ITEMS[challenge().item], 126 - w, 0, ITEM_W, ITEM_H, SPRITE_TRANSPARENT);
+    gfx_text(126 - w + ITEM_W + 2, 6, buf, C_WHITE);
 }
 
 // What is under the cursor, in a box on the hotbar: the machine and the ground it stands on.
@@ -136,7 +111,7 @@ static void drawInfo() {
     uint8_t tile = getTileAt(cursorX, cursorY);
     const Entity *e = getEntityAt(cursorX, cursorY);
     if (e && e->type == ENTITY_RAMP) {
-        fmtStr(buf, "Ramp: sells all it gets");
+        fmtStr(buf, "Ramp: deliver here");
     } else if (e) {
         char *p = fmtStr(buf, entityName(e->type));
         if (tile != MAP_EMPTY) {
@@ -183,7 +158,7 @@ static bool directionFires(uint8_t dir, uint8_t button) {
 }
 
 // Moves the cursor one cell for a pressed (or held) direction; returns the direction (0 up .. 3 left)
-// or 0xFF. It stops at the edges of the land owned. While dragging it moves one cell a frame, so the
+// or 0xFF. It stops at the edges of the plot. While dragging it moves one cell a frame, so the
 // line stays in one piece.
 static uint8_t updateCursor() {
     static const uint8_t BUTTONS[4] = {UP_BUTTON, RIGHT_BUTTON, DOWN_BUTTON, LEFT_BUTTON};
@@ -214,7 +189,7 @@ static void dragStep(int fromX, int fromY, uint8_t dir) {
         return;
     }
     if (selectedHotbarPosition >= HOTBAR_SLOTS || HOTBAR[selectedHotbarPosition] != ENTITY_CONVEYOR) {
-        return; // only belts are laid in lines (and dynamite goes one stick at a time)
+        return; // only belts are laid in lines
     }
     // A belt on the new cell, pointing on; a belt already there is turned, any other machine is left alone.
     Entity *here = getEntityAt(cursorX, cursorY);
@@ -237,24 +212,12 @@ static void dragStep(int fromX, int fromY, uint8_t dir) {
     }
 }
 
-// Next unlocked machine, then the demolish slot, then round again.
-static bool hotbarPositionUsable(uint8_t pos) {
-    if (pos < HOTBAR_SLOTS) {
-        return entityUnlocked(HOTBAR[pos]);
-    }
-    if (pos == HOTBAR_POSITION_DYNAMITE) {
-        return dynamiteUnlocked();
-    }
-    return pos == HOTBAR_POSITION_DEMOLISH;
-}
-
+// Next machine, then the demolish slot, then round again.
 static void nextEntity() {
-    do {
-        selectedHotbarPosition = selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH ? 0 : selectedHotbarPosition + 1;
-    } while (!hotbarPositionUsable(selectedHotbarPosition));
+    selectedHotbarPosition = selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH ? 0 : selectedHotbarPosition + 1;
 }
 
-// START: a press opens the shop (once it is open for business), held it opens the menu. CHGame leaves
+// START: a press runs the mine, or stops it; held, it opens the menu. CHGame leaves
 // for the console's menu at 3 s, so ours comes well before.
 #define MENU_HOLD_FRAMES 30      // 0.5 s
 static uint8_t startHeld = 0xFF; // frames START has been held since it was pressed here; 0xFF = not ours
@@ -264,7 +227,7 @@ static void updateStart() {
         startHeld = 0;
     }
     if (startHeld == 0xFF) {
-        return; // held from the shop or the menu that it closed
+        return; // held from the menu that it closed
     }
     if (chgame.pressed(START_BUTTON)) {
         if (++startHeld >= MENU_HOLD_FRAMES) {
@@ -273,8 +236,11 @@ static void updateStart() {
         }
     } else {
         startHeld = 0xFF; // let go early: a press
-        if (shopUnlocked) {
-            openShop();
+        if (phase == Phase::Run) {
+            gameStop();
+            sfx(Sfx::Close);
+        } else {
+            gameStart();
         }
     }
 }
@@ -284,12 +250,6 @@ static void updateSelectedEntity() {
         dragging = true; // until it is let go
         if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
             gameDemolish(cursorX, cursorY);
-        } else if (selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE) {
-            if (gameBlast(cursorX, cursorY)) {
-                blastX = cursorX;
-                blastY = cursorY;
-                blastFrames = BLAST_FRAMES;
-            }
         } else {
             gameBuild(cursorX, cursorY, HOTBAR[selectedHotbarPosition]);
         }
@@ -315,34 +275,28 @@ static void updateSelectedEntity() {
 inline void drawBar() {
     gfx_fillRect(0, 116, 128, 12, C_STONE); // background
 
+    bool running = phase == Phase::Run;
     gfx_blit(SPR_BTN_PRIMARY, 0, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
-    if (selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH) {
-        gfx_text(17, 124, "Remove", C_WHITE);
-    } else if (selectedHotbarPosition == HOTBAR_POSITION_DYNAMITE) {
-        gfx_text(17, 124, "Blast", C_WHITE);
-    } else {
-        gfx_text(17, 124, "Place", C_WHITE);
-    }
+    gfx_text(17, 124, running ? "Hold: faster" : selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH ? "Remove"
+                                                                                                    : "Place",
+             C_WHITE);
 
     Entity *e = getEntityAt(cursorX, cursorY);
-    if (e && entityCanRotate(*e)) {
+    if (!running && e && entityCanRotate(*e)) {
         gfx_blit(SPR_BTN_SECONDARY, 44, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
         gfx_text(61, 124, "Rotate", C_WHITE);
     }
 
-    if (shopUnlocked) {
-        gfx_blit(SPR_BUTTON_START, 96, 117, SPR_BUTTON_START_W, SPR_BUTTON_START_H, SPRITE_TRANSPARENT);
-        gfx_text(112, 124, "Shop", C_WHITE);
-    } else {
-        gfx_blit(SPR_BUTTON_SELECT, 96, 117, SPR_BUTTON_SELECT_W, SPR_BUTTON_SELECT_H, SPRITE_TRANSPARENT);
-        gfx_text(112, 124, "Pick", C_WHITE);
-    }
+    gfx_blit(SPR_BUTTON_START, 96, 117, SPR_BUTTON_START_W, SPR_BUTTON_START_H, SPRITE_TRANSPARENT);
+    gfx_text(112, 124, running ? "Stop" : "Run", C_WHITE);
 }
 
 void initUi() {
     selectedHotbarPosition = 0; // Start with conveyor selected
-    cursorX = 6;                // over the first coal, below a ramp
-    cursorY = 3;
+    cursorX = 6;                // below a ramp
+    cursorY = LOADING_BAY_ROWS;
+    dragging = false;
+    startHeld = 0xFF;
 }
 
 void updateUi() {
@@ -356,13 +310,18 @@ void updateUi() {
         updateMenu();
         return;
     }
-    if (shopOpen()) {
+    if (phase == Phase::Done) {
         dragging = false;
-        updateShop();
+        updateSummary();
         return;
     }
     updateStart();
-    if (menuOpen() || shopOpen()) {
+    if (menuOpen()) {
+        return;
+    }
+    if (phase == Phase::Run) {
+        dragging = false;
+        updateCursor(); // to look around; nothing can be changed
         return;
     }
     if (dragging && !chgame.pressed(BTN_DO)) {
@@ -377,19 +336,22 @@ void updateUi() {
     updateSelectedEntity();
 }
 
-// The mine keeps working while the shop is open; a message or the menu stops it.
 bool uiPaused() {
     return dialogActive() || menuOpen();
 }
 
+uint8_t uiSpeed() {
+    return chgame.pressed(BTN_DO) || chgame.pressed(BTN_TURN) ? FAST_STEPS : 1;
+}
+
 void drawUi() {
-    if (shopOpen()) {
-        drawShop();
-        drawDialog();
+    if (phase == Phase::Done) {
+        drawSummary();
         return;
     }
-    drawBlast();
-    highlightCell(cursorX, cursorY);
+    if (phase == Phase::Design) {
+        highlightCell(cursorX, cursorY);
+    }
     drawHud();
     drawToast();
     drawInfo();

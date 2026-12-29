@@ -7,11 +7,23 @@ starts from the official `Hello` example.
 
 ## Code
 
-The game code is in `DiamondMine/src/`: `game/` (money, stock, contracts, story, items, sounds), `map/`, `entities/`
-(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (title screen, cursor and hotbar, messages, shop, menu).
+The game code is in `DiamondMine/src/`: `game/` (challenges, the design and the run, save, items, sounds), `map/`, `entities/`
+(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (title screen, list of challenges,
+cursor and hotbar, messages, menu, summary).
 
-The game saves itself in flash (`save::` of CHGame, magic `DMIN`): the progress, the settings of the menu and the
-machines with their directions, but not the items on belts.
+The game saves itself in flash (`save::` of CHGame, magic `DMCH`): the settings, the records of every challenge and the
+machines of the challenge opened last with their directions, but not the items on belts.
+
+## Challenges
+
+They are in `DiamondMine/src/game/Challenges.cpp`: a name, what to deliver and how much, the plot, and the cost and the time
+that earn the stars. The plot is drawn in characters, 8 a row, up to 22 rows; its size follows from the drawing.
+
+- Add new ones at the **end** of `CHALLENGES`, up to `MAX_CHALLENGES`: the records are saved by number. To reorder or remove
+  some, bump `SAVE_VERSION` in `SaveGame.cpp`, which drops everybody's records.
+- `bash scripts/test.sh` plays all of them on your computer with the game's own code. It fails if one cannot be done or a
+  star cannot be earned, and tells the cheapest and the fastest mine it found; `-v` draws them. The fast one comes from a
+  random search, so a good player may beat it.
 
 ## Prerequisites
 
@@ -190,7 +202,7 @@ The page is in `web/`, plain HTML, CSS and JavaScript:
 - `player.js`: starts the emulator after a click on *Play* and turns the on-screen buttons into its keys. On a touch
   screen the game opens over the whole window.
 - `stats.js`: sends page and game events to Umami, only from `devchew.github.io`. It reads the progress (shop, contracts,
-  land, win) from the game's save: after changing `SAVE_VERSION` or `GameState`, update the offsets there.
+  land, win) from the save of the story version (magic `DMIN`), so it reports no progress for the challenges yet.
 - `img/`: sprites of the game as PNGs. After changing one of them, run `python3 scripts/web_sprites.py`.
 
 The plain emulator page is still there, at `CHGame_Emulator.html?board=rev1&rom=DiamondMine.bin`.

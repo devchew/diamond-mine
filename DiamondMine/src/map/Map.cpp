@@ -20,38 +20,8 @@ static const uint8_t *const SPR_TILES[MAP_TILE_COUNT] = {
     SPR_DEPOSIT_SILVER,  // MAP_SILVER
 };
 
-// The plot, top to bottom, one row of MAP_TILES_WIDTH a line. The loading bay's rows are left
-// empty here: initMap puts it in. Poorer ore near the top, the diamonds at the far end.
-//   . earth   s stone   c coal   i iron ore   p copper ore   v silver ore   d diamonds
-static const char PLOT[MAP_MAX_HEIGHT][MAP_TILES_WIDTH + 1] = {
-    "........", //  0 loading bay
-    "........", //  1 loading bay (docks)
-    "........", //  2
-    ".c....c.", //  3
-    "......s.", //  4
-    "..c..i..", //  5   end of the starting plot (MAP_START_HEIGHT)
-    ".s....c.", //  6
-    ".i.....p", //  7   first copper
-    "....i...", //  8
-    ".p....s.", //  9
-    "..s.p...", // 10
-    ".i....i.", // 11
-    "....s...", // 12
-    ".p..i..s", // 13
-    "..c...p.", // 14
-    "s....i..", // 15
-    ".p.s....", // 16
-    "...i..v.", // 17   first silver
-    ".s....s.", // 18
-    "..v.i...", // 19
-    ".v....s.", // 20
-    "...s..v.", // 21
-    ".d....s.", // 22
-    "...d..d.", // 23
-};
-
 uint8_t base_map[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
-uint8_t currentMapHeight = MAP_START_HEIGHT;
+uint8_t currentMapHeight = LOADING_BAY_ROWS;
 uint8_t mapOffset = 0;
 int16_t mapScrollY = 0;
 
@@ -77,13 +47,14 @@ static uint8_t plotTile(char c) {
     }
 }
 
-void initMap() {
-    currentMapHeight = MAP_START_HEIGHT;
+void initMap(const char *plot, uint8_t rows) {
+    currentMapHeight = LOADING_BAY_ROWS + rows;
     mapOffset = 0;
     mapScrollY = 0;
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
         for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
-            base_map[i][j] = plotTile(PLOT[j][i]);
+            int row = j - LOADING_BAY_ROWS;
+            base_map[i][j] = row >= 0 && row < rows ? plotTile(plot[row * MAP_TILES_WIDTH + i]) : MAP_EMPTY;
         }
     }
 
@@ -124,20 +95,13 @@ void drawLockedLand(int y, int h, bool fence) {
     }
 }
 
-// Land not bought yet: plain earth (its ore stays hidden), darkened, with a fence on its top edge.
+// Land outside the plot: plain earth, darkened, with a fence on its top edge.
 static void drawLockedRow(int j) {
     int y = mapScreenY(j);
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
         gfx_blit(SPR_EMPTY, i * GRID_SIZE, y, GRID_SIZE, GRID_SIZE, -1);
     }
     drawLockedLand(y, GRID_SIZE, j == currentMapHeight);
-    if (j == currentMapHeight) {
-        const char *sign = "LAND FOR SALE";
-        int w = gfx_textWidth(sign);
-        int sx = (MAP_TILES_WIDTH * GRID_SIZE - w) / 2;
-        gfx_fillRect(sx - 2, y + 4, w + 4, 9, C_DARK_EARTH);
-        gfx_text(sx, y + 10, sign, C_GOLD);
-    }
 }
 
 void drawMap(uint8_t rows) {
@@ -171,7 +135,7 @@ void scrollToRow(uint8_t y) {
     } else if (y >= offset + MAP_ROWS_ON_SCREEN - SCROLL_MARGIN) {
         offset = y - MAP_ROWS_ON_SCREEN + SCROLL_MARGIN + 1;
     }
-    // Never past the top, nor more than one row (the land for sale) past the plot: at its edges the margin disappears.
+    // Never past the top, nor more than one row past the plot: at its edges the margin disappears.
     int bottom = currentMapHeight < MAP_MAX_HEIGHT ? currentMapHeight + 1 : MAP_MAX_HEIGHT;
     int maxOffset = bottom - MAP_ROWS_ON_SCREEN;
     if (offset > maxOffset) {
@@ -211,40 +175,6 @@ const char *mapTileName(uint8_t tileType) {
         return "Loading Bay";
     default:
         return "Unknown";
-    }
-}
-
-bool mapBlast(int x, int y) {
-    if (getTileAt(x, y) != MAP_STONE) {
-        return false;
-    }
-    base_map[x][y] = MAP_EMPTY;
-    return true;
-}
-
-// A rock of the plot that is earth now has been blown up.
-void mapGetBlasted(uint8_t bits[MAP_BLAST_BYTES]) {
-    for (int i = 0; i < MAP_BLAST_BYTES; i++) {
-        bits[i] = 0;
-    }
-    for (int y = 0; y < MAP_MAX_HEIGHT; y++) {
-        for (int x = 0; x < MAP_TILES_WIDTH; x++) {
-            if (plotTile(PLOT[y][x]) == MAP_STONE && base_map[x][y] != MAP_STONE) {
-                int i = y * MAP_TILES_WIDTH + x;
-                bits[i / 8] |= 1 << (i % 8);
-            }
-        }
-    }
-}
-
-void mapSetBlasted(const uint8_t bits[MAP_BLAST_BYTES]) {
-    for (int y = 0; y < MAP_MAX_HEIGHT; y++) {
-        for (int x = 0; x < MAP_TILES_WIDTH; x++) {
-            int i = y * MAP_TILES_WIDTH + x;
-            if (bits[i / 8] & (1 << (i % 8))) {
-                mapBlast(x, y);
-            }
-        }
     }
 }
 

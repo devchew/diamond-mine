@@ -5,7 +5,7 @@
 
 // Items on a belt: itemSlots[0] is the one in front, the next ones follow it.
 // progress is the position in the cell: 0 = entry edge, 255 = exit edge.
-// Progress per frame: beltSpeed(), 4 at first (64 frames, ~1 s at 60 FPS, a cell), more with upgrades.
+// Progress per frame: beltSpeed(), 4 (64 frames, ~1 s at 60 FPS, a cell).
 #define CONVEYOR_GAP 128 // min. progress between two items: 256 / 128 = 2 items a cell
 
 // Outputs where it points, takes input from the other three sides.
@@ -42,9 +42,10 @@ static void setBeltSprite(Entity &entity, uint8_t in, uint8_t out) {
 
 // The pattern moves 4 px a frame (half its period, so 2 frames make the loop); at beltSpeed() an item
 // moves 4 px in this many game frames, so both go together.
+// 0 = the belts stand still.
 uint8_t beltAnimTicks = 0;
 void updateBeltAnimTicks() {
-    beltAnimTicks = 4 * 256 / GRID_SIZE / beltSpeed();
+    beltAnimTicks = !machinesOn ? 0 : 4 * 256 / GRID_SIZE / beltSpeed();
 }
 
 static void entityConveyorUpdate(Entity &entity) {
@@ -117,7 +118,7 @@ static uint8_t conveyorInput(const Entity &entity) {
 // Picks a straight or corner sprite from the neighbours, so it follows any change to them.
 static void entityConveyorDraw(Entity &entity) {
     setBeltSprite(entity, conveyorInput(entity), entity.direction & 3);
-    entity.animTicks = beltAnimTicks; // follows the belt upgrades
+    entity.animTicks = beltAnimTicks; // they stop with the machines
     entityDrawSprite(entity);
 }
 

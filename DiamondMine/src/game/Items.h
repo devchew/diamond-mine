@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 
-// Items: what drills mine, belts carry, smelters make and the loading bay sells.
+// Items: what drills mine, belts carry, smelters make and the loading bay takes.
 #define ITEM_NONE 0
 #define ITEM_COAL 1
 #define ITEM_IRON_ORE 2
@@ -22,8 +22,6 @@
 extern const uint8_t *const SPR_ITEMS[ITEM_TYPE_COUNT];
 
 const char *itemName(uint8_t itemType);
-// What the loading bay pays for one.
-uint16_t itemPrice(uint8_t itemType);
 // What a smelter makes of it; ITEM_NONE if it cannot be smelted.
 uint8_t smeltResult(uint8_t itemType);
 // What a crusher makes of it; ITEM_NONE if it cannot be crushed.

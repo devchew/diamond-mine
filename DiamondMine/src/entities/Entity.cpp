@@ -66,6 +66,7 @@ void entityDrawBlocked(const Entity &entity) {
     }
 }
 
+bool machinesOn = false;
 Entity entities[MAX_ENTITIES];
 uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 
@@ -73,7 +74,7 @@ uint8_t lastPlacedEntityIndex = ENTITY_MAP_NONE; // Keep track of the last place
 
 void initEntities() {
     for (int i = 0; i < MAX_ENTITIES; i++) {
-        entities[i] = Entity{}; // also on a new game: no machine of the last one stays
+        entities[i] = Entity{}; // no machine of the last challenge stays
     }
     for (int i = 0; i < MAP_TILES_WIDTH; i++) {
         for (int j = 0; j < MAP_MAX_HEIGHT; j++) {
@@ -89,6 +90,21 @@ void initEntities() {
         }
     }
     lastPlacedEntityIndex = ENTITY_MAP_NONE; // the player's first entity does not face like a ramp
+}
+
+void resetEntities() {
+    updateBeltAnimTicks(); // init copies it
+    for (Entity &e : entities) {
+        if (e.type == ENTITY_NONE) {
+            continue;
+        }
+        for (ItemSlot &s : e.itemSlots) {
+            s = ItemSlot{};
+        }
+        e.working = false;
+        e.animTicks = 0; // also a splitter's turn
+        BEHAVIORS[e.type]->init(e);
+    }
 }
 
 uint8_t getFirstFreeEntityIndex() {
@@ -108,7 +124,7 @@ bool canPlaceEntity(uint8_t tileType, uint8_t entityType) {
         return tileType == MAP_BAY_DOCK; // ramps go only on the bay's docks (placed by initEntities)
     }
     if (tileType == MAP_BAY || tileType == MAP_BAY_DOCK || tileType == MAP_STONE) {
-        return false; // nothing else on the loading bay; nothing on rock until it is blown up
+        return false; // nothing else on the loading bay; nothing on rock
     }
     if (entityType == ENTITY_DRILL) {
         return mapTileOre(tileType) != ITEM_NONE; // a drill needs ore under it
@@ -232,7 +248,7 @@ bool entityCanPush(const Entity &from, uint8_t dir, uint8_t itemType) {
         return false;
     }
     if (to->type == ENTITY_RAMP) {
-        return true; // a ramp takes everything (and its accept sells it: not to be tried)
+        return true; // a ramp takes everything (and its accept delivers it: not to be tried)
     }
     const EntityBehavior *b = BEHAVIORS[to->type];
     Entity copy = *to; // the others only fill their own slots: try it on a copy

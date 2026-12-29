@@ -1,24 +1,23 @@
 #pragma once
 #include <stdint.h>
 
-// Saving the game in flash (CHGame's save::, one record of at most 244 bytes): the progress (GameState)
-// and every machine the player built, with the way it faces. Items on belts and in machines are not
-// kept: they start empty after a load.
+// Saving in flash (CHGame's save::, one record of at most 244 bytes): the settings, the records of every
+// challenge, and the mine of the challenge opened last, without the items in it.
 
-// After initMap, initEntities and initUi: puts the saved game back, with its settings. false if there is none.
+// At start-up: the settings and the records. false if there is no save.
 bool loadGame();
 
-// From the title screen: clears its scene away, then the saved game, or a new one with the intro.
-void startGame();
+// The challenge the save holds a mine for, CHALLENGE_NONE if there is none.
+uint8_t savedChallenge();
+
+// Opens the challenge for the design, with the mine that was saved for it, if any.
+void openChallenge(uint8_t index);
 
 // Once a frame, between gfx_wait() and the next flush (flash is written through CHGfx's scratch buffer):
 // saves when a save was asked for, or every so often while the game changes (gameDirty).
 void updateSave();
 
-// Save at the next updateSave, e.g. when the shop closes.
+// Save at the next updateSave, if anything has changed.
 void requestSave();
-// Save at the next updateSave, changed or not (the menu's Save game).
+// Save at the next updateSave, changed or not.
 void saveGameNow();
-
-// Forgets the game: the plot, the machines and the progress start over, with the intro, and the save follows.
-void newGame();

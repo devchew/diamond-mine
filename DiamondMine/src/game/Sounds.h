@@ -10,14 +10,11 @@ enum class Sfx : uint8_t {
     Rotate,
     Remove,
     Deny,
-    Open, // the shop or the menu
+    Open, // a menu, a challenge; the machines go on
     Close,
-    Buy,
     Message,
-    Land,
-    Blast,
-    Contract, // jingle: a contract done
-    Win,      // jingle: the first diamond sold
+    Contract, // jingle: a challenge done
+    Win,      // jingle: with all the stars
     COUNT
 };
 

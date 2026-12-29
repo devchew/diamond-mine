@@ -1,12 +1,12 @@
 #include "SaveGame.h"
 #include "Game.h"
+#include "Sounds.h"
 #include "../map/Map.h"
-#include "../ui/Dialog.h"
 #include "../ui/Ui.h"
 
 // Our records among the ones of every game ever on the console; bump the version when SaveData changes.
-static const uint32_t SAVE_MAGIC = save::magic("DMIN");
-#define SAVE_VERSION 5 // a save of another version is not read: the game starts anew
+static const uint32_t SAVE_MAGIC = save::magic("DMCH");
+#define SAVE_VERSION 1 // a save of another version is not read: the records start anew
 
 // Autosave at most this often while something changes: each save wears the flash a little.
 #define AUTOSAVE_FRAMES (30 * 60) // 1 min: updateSave runs with the drawing, 30 times a second
@@ -20,11 +20,16 @@ static const uint32_t SAVE_MAGIC = save::magic("DMIN");
 static_assert(ENTITY_TYPE_COUNT <= 1 << (CELL_BITS - 2), "a saved machine's type has 3 bits");
 
 struct SaveData {
-    GameState game;
+    uint8_t flags; // FLAG_*
+    uint8_t challenge;
     uint8_t cursorX, cursorY;
-    uint8_t blasted[MAP_BLAST_BYTES]; // rocks blown up (mapGetBlasted)
-    uint8_t machines[MACHINE_BYTES];
+    Record records[MAX_CHALLENGES];
+    uint8_t machines[MACHINE_BYTES]; // of `challenge`
 };
+#define FLAG_ALT 1
+#define FLAG_SWAP 2
+#define FLAG_MUTE 4
+#define FLAG_NO_MUSIC 8
 static_assert(sizeof(SaveData) <= save::MAX_DATA, "save data must fit one flash page");
 
 // A cell's bits can run on into the next byte.
@@ -51,47 +56,77 @@ static uint16_t framesSinceSave = 0;
 
 static void saveNow() {
     SaveData d = {};
-    gameGetState(d.game);
-    mapGetBlasted(d.blasted);
+    d.flags = (altMode ? FLAG_ALT : 0) | (swapAB ? FLAG_SWAP : 0) | (soundOn() ? 0 : FLAG_MUTE) | (musicOn() ? 0 : FLAG_NO_MUSIC);
+    d.challenge = currentChallenge;
+    d.cursorX = cursorX;
+    d.cursorY = cursorY;
+    for (int i = 0; i < MAX_CHALLENGES; i++) {
+        d.records[i] = records[i];
+    }
     for (int i = 0; i < CELLS; i++) {
         const Entity *e = getEntityAt(i % MAP_TILES_WIDTH, LOADING_BAY_ROWS + i / MAP_TILES_WIDTH);
         if (e) {
             putCell(d.machines, i, e->type << 2 | (e->direction & 3));
         }
     }
-    d.cursorX = cursorX;
-    d.cursorY = cursorY;
     save::store(SAVE_MAGIC, SAVE_VERSION, d);
     gameDirty = false;
     saveRequested = false;
     framesSinceSave = 0;
 }
 
+// The save itself, in flash; nullptr if there is none.
+static const SaveData *saved() {
+    return (const SaveData *)save::read(SAVE_MAGIC, SAVE_VERSION, sizeof(SaveData));
+}
+
 bool loadGame() {
-    SaveData d;
-    if (!save::load(SAVE_MAGIC, SAVE_VERSION, d)) {
+    const SaveData *d = saved();
+    if (!d) {
         return false;
     }
-    gameSetState(d.game);
-    mapSetBlasted(d.blasted); // before the machines: some stand where a rock was
+    altMode = d->flags & FLAG_ALT;
+    swapAB = d->flags & FLAG_SWAP;
+    setSoundOn(!(d->flags & FLAG_MUTE));
+    setMusicOn(!(d->flags & FLAG_NO_MUSIC));
+    for (int i = 0; i < MAX_CHALLENGES; i++) {
+        records[i] = d->records[i];
+    }
+    return true;
+}
+
+uint8_t savedChallenge() {
+    const SaveData *d = saved();
+    return d && d->challenge < challengeCount ? d->challenge : CHALLENGE_NONE;
+}
+
+void openChallenge(uint8_t index) {
+    gameOpen(index);
+    initUi();
+    gameDirty = false;
+    if (savedChallenge() != index) {
+        return;
+    }
+    const SaveData *d = saved();
     for (int i = 0; i < CELLS; i++) {
         int x = i % MAP_TILES_WIDTH, y = LOADING_BAY_ROWS + i / MAP_TILES_WIDTH;
-        uint8_t m = getCell(d.machines, i);
+        uint8_t m = getCell(d->machines, i);
         if (m >> 2 != ENTITY_RAMP && isRowOwned(y)) {
             placeEntity(x, y, m >> 2, m & 3); // nothing for a type there is not
         }
     }
-    if (d.cursorX < MAP_TILES_WIDTH && isRowOwned(d.cursorY)) {
-        cursorX = d.cursorX;
-        cursorY = d.cursorY;
+    if (d->cursorX < MAP_TILES_WIDTH && isRowOwned(d->cursorY)) {
+        cursorX = d->cursorX;
+        cursorY = d->cursorY;
         scrollToRow(cursorY);
         mapScrollY = mapOffset * GRID_SIZE; // no scrolling in from the top
     }
-    dialogToast("Welcome back!");
-    return true;
 }
 
 void updateSave() {
+    if (currentChallenge == CHALLENGE_NONE) {
+        return; // the plot still shows the title's mine
+    }
     if (framesSinceSave < UINT16_MAX) {
         framesSinceSave++;
     }
@@ -108,26 +143,4 @@ void requestSave() {
 
 void saveGameNow() {
     saveRequested = true;
-}
-
-// An empty plot, whatever was there before.
-static void clearGame() {
-    dialogClear();
-    initMap();
-    initEntities();
-    initUi();
-    gameDirty = false;
-}
-
-void startGame() {
-    clearGame();
-    if (!loadGame()) {
-        initGame();
-    }
-}
-
-void newGame() {
-    clearGame();
-    initGame();
-    saveRequested = true; // the old save is gone at once
 }

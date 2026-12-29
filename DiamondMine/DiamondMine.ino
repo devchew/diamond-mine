@@ -6,6 +6,7 @@
 #include "src/game/SaveGame.h"
 #include "src/game/Sounds.h"
 #include "src/map/Map.h"
+#include "src/ui/ChallengeList.h"
 #include "src/ui/Title.h"
 #include "src/ui/Ui.h"
 
@@ -20,10 +21,8 @@ void setup() {
     pal::setFx(SPRITE_TRANSPARENT, SPRITE_PALETTE[SPRITE_TRANSPARENT]);
     gfx_setFont(&CHGfx_Tiny3x5);    // default font: 3x5 pixels, y of gfx_text is the baseline
     initSounds(); // before loadGame, which may turn the sound off
-    initMap();
-    initEntities();
-    initUi();
-    openTitle(loadGame()); // loaded here for its settings (sound); START loads it again, or starts a new game
+    loadGame();   // the settings and the records
+    openTitle();
     chgame.setFrameRate(60);
 }
 
@@ -36,12 +35,13 @@ void loop() {
 
     if (titleOpen()) {
         updateEntities(); // the mine behind the title
-        updateTitle();    // START: the game, from the next frame
+        updateTitle();    // START: the challenges, from the next frame
+    } else if (challengeListOpen()) {
+        updateChallengeList();
     } else {
         updateUi();
         if (!uiPaused()) {
-            updateEntities();
-            updateGame(); // may open a dialog: the game waits from the next frame
+            updateGame(uiSpeed());
         }
     }
     updateMap();
@@ -62,9 +62,13 @@ void loop() {
     }
     updateSave(); // writes flash through CHGfx's scratch buffer: only while no flush runs
     pal::commit();
-    gfx_clear(C_BLACK);
-    drawMap();
-    drawEntities();
-    drawUi();
+    if (challengeListOpen()) {
+        drawChallengeList();
+    } else {
+        gfx_clear(C_BLACK);
+        drawMap();
+        drawEntities();
+        drawUi();
+    }
     gfx_flushAsync(); // sent by DMA while the next frame's logic runs
 }

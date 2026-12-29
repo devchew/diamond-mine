@@ -5,7 +5,7 @@
 #include "../sprites/loading_bay.h"
 
 // A ramp stands on a dock of the loading bay (MAP_BAY_DOCK, see canPlaceEntity) and takes items
-// from below, e.g. from a belt pointing up. Whatever it takes is sold at once (gameDeliver), with
+// from below, e.g. from a belt pointing up. Whatever it takes is delivered at once (gameDeliver), with
 // no limit, so a ramp never blocks. The item then rides up the ramp and into the warehouse: its
 // itemSlots hold the ones on the way, progress = how far up (0 = the bottom edge).
 
@@ -28,7 +28,7 @@ static bool entityRampAccept(Entity &entity, uint8_t itemType, uint8_t fromSide)
         return false;
     }
     gameDeliver(itemType);
-    // Show it riding in, if a slot is free; if not, it is sold all the same.
+    // Show it riding in, if a slot is free; if not, it is delivered all the same.
     for (uint8_t i = 0; i < MAX_ITEM_SLOTS; i++) {
         ItemSlot &s = entity.itemSlots[i];
         if (s.itemType == ITEM_NONE) {

@@ -2,7 +2,7 @@
 #include "../../config.h"
 #include "../entities/Entity.h"
 #include "../game/Game.h"
-#include "../game/SaveGame.h"
+#include "ChallengeList.h"
 #include "../game/Sounds.h"
 #include "../map/Map.h"
 #include "../sprites/ui.h"
@@ -10,11 +10,11 @@
 #define TITLE_ROWS 8        // rows on screen, the whole of it: no hotbar here
 #define TITLE_SCROLL 1      // the map's first row on screen: the loading bay's docks, its roof is cut off
 #define TITLE_MAP_ROWS (TITLE_SCROLL + TITLE_ROWS)
-#define FENCE_Y 101         // below it: land not bought yet, with the START sign on it
+#define FENCE_Y 101         // below it: the land outside, with the START sign on it
 #define WARM_UP_FRAMES 1200 // the mine has run this long when it shows, so its belts are full
 
 static bool open = false;
-static bool canContinue = false;
+static bool gameAltMode = false; // the setting, while the title has it off
 
 struct TitleCell {
     uint8_t x, y;
@@ -54,20 +54,15 @@ static const TitleCell MACHINES[] = {
     {7, 2, ENTITY_CONVEYOR, 0},
 };
 
-void openTitle(bool hasSave) {
+void openTitle() {
     open = true;
-    canContinue = hasSave;
-    altMode = false; // no progress bars here; startGame loads the setting again
+    gameAltMode = altMode;
+    altMode = false; // no progress bars here
 
-    initMap(); // for the loading bay; the plot below it is ours
+    initMap(nullptr, 0); // for the loading bay; the plot below it is ours
     mapOffset = TITLE_SCROLL;
     mapScrollY = TITLE_SCROLL * GRID_SIZE;
     currentMapHeight = TITLE_MAP_ROWS;
-    for (int x = 0; x < MAP_TILES_WIDTH; x++) {
-        for (int y = TITLE_SCROLL + 1; y < TITLE_MAP_ROWS; y++) {
-            base_map[x][y] = MAP_EMPTY;
-        }
-    }
     for (const TitleCell &t : TILES) {
         base_map[t.x][t.y] = t.what;
     }
@@ -75,6 +70,7 @@ void openTitle(bool hasSave) {
     for (const TitleCell &m : MACHINES) {
         placeEntity(m.x, m.y, m.what, m.direction);
     }
+    machinesOn = true;
     for (int i = 0; i < WARM_UP_FRAMES; i++) {
         updateEntities();
     }
@@ -87,8 +83,9 @@ bool titleOpen() {
 void updateTitle() {
     if (chgame.justPressed(START_BUTTON)) {
         open = false;
-        startGame();
-        sfx(Sfx::Open);
+        machinesOn = false;
+        altMode = gameAltMode;
+        openChallengeList();
     }
 }
 
@@ -105,6 +102,6 @@ void drawTitle() {
     drawLockedLand(FENCE_Y, 128 - FENCE_Y, true);
     gfx_fillRoundRect(20, 108, 82, 16, 3, C_DARK_EARTH);
     gfx_blit(SPR_BUTTON_START, 23, 111, SPR_BUTTON_START_W, SPR_BUTTON_START_H, SPRITE_TRANSPARENT);
-    gfx_text(40, 112, canContinue ? "Continue" : "Start game", C_WHITE);
+    gfx_text(40, 112, "Start game", C_WHITE);
     gfx_setFont(gameFont);
 }

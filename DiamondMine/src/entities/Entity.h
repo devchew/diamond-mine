@@ -99,7 +99,12 @@ extern Entity entities[MAX_ENTITIES];
 static_assert(MAX_ENTITIES < ENTITY_MAP_NONE, "an entity's index is one byte");
 extern uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 
+// Whether the machines run: if not, they stand still when drawn, too. updateEntities does not look at it.
+extern bool machinesOn;
+
 void initEntities();
+// Empties every machine and sets it back to how it was when it was built.
+void resetEntities();
 // Whether an entity of `entityType` may be built on a map tile of `tileType` (MAP_*).
 bool canPlaceEntity(uint8_t tileType, uint8_t entityType);
 const char *entityName(uint8_t entityType);
