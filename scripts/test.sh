@@ -5,9 +5,10 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 OUT_DIR="$BUILD_DIR/tests"
-SRC="$SKETCH/src"
+CORE="$CORE_LIB/src"
+GAME="$ROOT/games/$(sketch_name_for challenges)/src"
 mkdir -p "$OUT_DIR"
-"${CXX:-c++}" -std=gnu++17 -O2 -Wall -Wno-format-extra-args -I "$ROOT/tests/stub" -o "$OUT_DIR/challenges" \
-  "$ROOT/tests/challenges.cpp" "$SRC"/entities/*.cpp "$SRC/map/Map.cpp" \
-  "$SRC/game/Game.cpp" "$SRC/game/Items.cpp" "$SRC/game/Challenges.cpp"
+"${CXX:-c++}" -std=gnu++17 -O2 -Wall -Wno-format-extra-args -I "$ROOT/tests/stub" -I "$CORE" -o "$OUT_DIR/challenges" \
+  "$ROOT/tests/challenges.cpp" "$CORE"/mine/entities/*.cpp "$CORE/mine/map/Map.cpp" "$CORE/mine/game/Items.cpp" \
+  "$CORE/mine/Settings.cpp" "$GAME/game/Game.cpp" "$GAME/game/Challenges.cpp"
 "$OUT_DIR/challenges" "$@"

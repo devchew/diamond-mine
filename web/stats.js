@@ -57,9 +57,9 @@ window.stats = (() => {
   const MINUTES = [1, 5, 10, 20, 30, 60, 120];
   const TICK = 5; // seconds
 
-  // Once the game runs. playing(): whether it is on and on the screen right now.
-  function watch(FS, playing) {
-    const saved = readProgress(FS);
+  // Once the game runs. playing(): whether it is on and on the screen right now. Only the story has progress to report.
+  function watch(FS, playing, story) {
+    const saved = story ? readProgress(FS) : null;
     let last = saved || NEW_GAME, seconds = 0, next = 0;
     setInterval(() => {
       if (!playing()) return;
@@ -67,7 +67,7 @@ window.stats = (() => {
       const minutes = Math.round(seconds / 60);
       if (seconds >= MINUTES[next] * 60) track("game-time", { minutes: MINUTES[next++] });
 
-      const now = readProgress(FS);
+      const now = story ? readProgress(FS) : null;
       if (!now) return;
       // Less than before is a new game: only what goes up counts. The minutes are of this visit.
       if (now.shop && !last.shop) track("game-shop-open", { minutes });

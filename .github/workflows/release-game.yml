@@ -1,0 +1,72 @@
+# Builds one of the games and publishes it as a GitHub release. Called by release.yml and release-challenges.yml.
+name: Release a game
+
+on:
+  workflow_call:
+    inputs:
+      game: # as scripts/build.sh calls it
+        required: true
+        type: string
+      sketch: # the name of its sketch, and of the files
+        required: true
+        type: string
+      title:
+        required: true
+        type: string
+      tag: # without the number at the end, which is the caller's run
+        required: true
+        type: string
+      latest: # what .../releases/latest leads to
+        required: true
+        type: boolean
+
+env:
+  # Lets arduino-cli find the CHGame core without writing a config file.
+  ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS: https://github.com/bateske/CHGame/releases/latest/download/package_chgame_index.json
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup arduino-cli
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache Arduino core
+        uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: chgame-core-${{ runner.os }}-${{ hashFiles('scripts/common.sh') }}
+
+      - name: Install CHGame core
+        run: bash scripts/setup.sh --core-only
+
+      - name: Build game
+        run: bash scripts/build.sh ${{ inputs.game }}
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GAME: ${{ inputs.game }}
+          SKETCH: ${{ inputs.sketch }}
+          TITLE: ${{ inputs.title }}
+          TAG_PREFIX: ${{ inputs.tag }}
+          LATEST: ${{ inputs.latest }}
+        run: |
+          tag="$TAG_PREFIX.$GITHUB_RUN_NUMBER"
+          mkdir dist
+          for board in rev0 rev1; do
+            for ext in chg bin hex; do
+              cp "build/$GAME/$board/$SKETCH.ino.$ext" "dist/$SKETCH-v${tag##*v}-$board.$ext"
+            done
+          done
+          # The notes: what is new since this game's last release, not the other one's.
+          last="$(gh release list --limit 100 --json tagName --jq "[.[].tagName | select(startswith(\"${TAG_PREFIX%%v*}v\"))][0] // empty")"
+          gh release create "$tag" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE v${tag##*v}" \
+            --latest="$LATEST" \
+            --generate-notes ${last:+--notes-start-tag "$last"}

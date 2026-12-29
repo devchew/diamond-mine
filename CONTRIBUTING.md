@@ -1,22 +1,33 @@
 # Contributing to Diamond Mine
 
-How to build, change and deploy the game. What the game is and how to play it: [README.md](README.md).
+How to build, change and deploy the games. What they are and how to play them: [README.md](README.md).
 
 It is written for the [CHGame](https://github.com/bateske/CHGame) handheld (CH32X035 RISC-V, 128x128 LCD) and
 starts from the official `Hello` example.
 
 ## Code
 
-The game code is in `DiamondMine/src/`: `game/` (challenges, the design and the run, save, items, sounds), `map/`, `entities/`
-(drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`) and `ui/` (title screen, list of challenges,
-cursor and hotbar, messages, menu, summary).
+| Folder | What is in it |
+|---|---|
+| `lib/MineCore/` | what the games share: `entities/` (drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `map/`, `audio/`, `sprites/`, `game/` (items, sounds, the machines in a save) and `ui/` (title screen, cursor and hotbar, messages, menu) |
+| `games/DiamondMine/` | the story: money, stock, contracts, land, dynamite, the shop |
+| `games/DiamondMineChallenges/` | the challenges: the plots, the design and the run, stars and records |
 
-The game saves itself in flash (`save::` of CHGame, magic `DMCH`): the settings, the records of every challenge and the
-machines of the challenge opened last with their directions, but not the items on belts.
+A game includes the shared code as `<mine/map/Map.h>`. What the shared code needs from the game is declared in
+`mine/Hooks.h`, and each game defines it: `gameDeliver`, `beltSpeed`, `gameBuild` and `gameDemolish`. It also defines its
+menu (`MENU`, see `mine/ui/Menu.h`).
+
+**A change in `lib/MineCore/` changes both games:** build and try both. Their saves depend on it, too: the numbers of the
+machines (`ENTITY_*`) and `SavedMachines` must stay as they are.
+
+Each game saves itself in flash (`save::` of CHGame), without the items on belts. The story (magic `DMIN`) keeps the progress,
+the settings and the machines. The challenges (magic `DMCH`) keep the settings, the records and the machines of the
+challenge opened last. A console has room for two records in all, shared by every game on it, so playing one for long
+can push out the save of the other.
 
 ## Challenges
 
-They are in `DiamondMine/src/game/Challenges.cpp`: a name, what to deliver and how much, the plot, and the cost and the time
+They are in `games/DiamondMineChallenges/src/game/Challenges.cpp`: a name, what to deliver and how much, the plot, and the cost and the time
 that earn the stars. The plot is drawn in characters, 8 a row, up to 22 rows; its size follows from the drawing.
 
 - Add new ones at the **end** of `CHALLENGES`, up to `MAX_CHALLENGES`: the records are saved by number. To reorder or remove
@@ -48,8 +59,9 @@ and generates the IntelliSense config (see below).
 ## Build
 
 ```bash
-bash scripts/build.sh          # compile for both boards -> build/rev0/ and build/rev1/, DiamondMine.ino.bin (.hex/.elf/.chg)
-bash scripts/build.sh rev1     # compile for one board only: rev1 or rev0
+bash scripts/build.sh                  # both games for both boards -> build/<game>/<board>/, .bin (.hex/.elf/.chg)
+bash scripts/build.sh story rev1       # one game, one board: story or challenges, rev1 or rev0
+bash scripts/test.sh                   # play every challenge on this computer
 ```
 
 VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds. The sprite and scene headers the
@@ -73,7 +85,7 @@ Sprites are `.chgspr` files in `sprites/`, edited in VS Code with the
 [CHGame UI Designer](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-designer) extension:
 open one and it shows in a pixel editor (pencil, fill, line, rectangles, picker, mirrored drawing, flip, turn,
 outline, animation frames with onion skin, `.r4` turns, resizing). Saving a sprite writes the headers in
-`DiamondMine/src/sprites/`. They are generated: don't edit them. The settings are in `chgame.ini`, under `[sprites]`.
+`lib/MineCore/src/mine/sprites/`. They are generated: don't edit them. The settings are in `chgame.ini`, under `[sprites]`.
 
 - **CHGame: New Sprite** (or right-click a folder in `sprites/` > *New Sprite*) makes one.
 - Sprites directly in `sprites/` go into `sprites.h`, together with the palette.
@@ -118,8 +130,8 @@ The headers hold the bitmaps for `gfx_blit()` (4 bpp, 128 bytes for a 16x16 tile
 the palette, `SPRITE_PALETTE`. It does not apply the palette: the sketch does that in `setup()`.
 
 ```cpp
-#include "src/sprites/sprites.h"     // from the sketch folder
-#include "src/sprites/conveyor.h"    // sprites/conveyor/*.chgspr
+#include <mine/sprites/sprites.h>
+#include <mine/sprites/conveyor.h>   // sprites/conveyor/*.chgspr
 
 pal::init(SPRITE_PALETTE);                                                    // setup()
 gfx_blit(SPR_STONE, x, y, SPR_STONE_W, SPR_STONE_H, -1);                      // opaque tile
@@ -129,13 +141,13 @@ gfx_blit(SPR_CONVEYOR[dir], x, y, SPR_CONVEYOR_W, SPR_CONVEYOR_H, -1);        //
 
 ## Sound and music
 
-`DiamondMine/src/audio/AtmSynth.cpp` is a port of [ATMlib](https://github.com/Team-ARG-Museum/ATMlib) (BSD-3, `LICENSE.ATMlib`
+`lib/MineCore/src/mine/audio/AtmSynth.cpp` is a port of [ATMlib](https://github.com/Team-ARG-Museum/ATMlib) (BSD-3, `LICENSE.ATMlib`
 beside it): a pulse, a square, a triangle and a noise voice, mixed in software, plus a voice for the sound effects.
 It takes the buzzer's timer and TIM3, so don't use the library's `audio::sfx()` or `audio::music()` with it.
 
-- The music is written in `scripts/song.py`; `python3 scripts/song.py` turns it into `src/audio/song.h`.
+- The music is written in `scripts/song.py`; `python3 scripts/song.py` turns it into `mine/audio/song.h`.
 - A song from an ATMlib (version 1) tracker plays too: set `ATM_ALL_COMMANDS` to 1 in `AtmSynth.h` (about 550 B of flash).
-- The effects are step lists in `src/game/Sounds.cpp`.
+- The effects are step lists in `mine/game/Sounds.cpp`.
 
 ## UI scenes
 
@@ -143,7 +155,7 @@ Screens, menus and overlays are `.chgscr` files in `scenes/`, edited with the sa
 text and shapes (pixels, lines, rectangles, rounded rectangles, circles, ellipses, dithered areas) on the 128x128
 screen, and it writes the drawing function: plain `gfx_*` calls. **CHGame: New Scene** makes one.
 
-- Saving a scene writes `DiamondMine/src/ui/scenes/<name>.h` (`[scenes]` in `chgame.ini`).
+- Saving a scene writes `lib/MineCore/src/mine/ui/scenes/<name>.h` (`[scenes]` in `chgame.ini`).
 - Undo / redo, save and git work as with any file; *Reopen Editor With… > Text Editor* shows the JSON.
 - **Selecting**: drag over empty space to select several elements, Shift+click to add or remove one, Ctrl+A for all.
   Move, align, recolour, cut, copy and paste them together.
@@ -157,7 +169,7 @@ screen, and it writes the drawing function: plain `gfx_*` calls. **CHGame: New S
   so you can draw the scene anywhere.
 
 ```cpp
-#include "src/ui/scenes/bottom_bar.h"   // from the sketch folder
+#include <mine/ui/scenes/bottom_bar.h>
 drawBar(tileName, entityName);          // in the draw part of loop()
 ```
 
@@ -168,23 +180,23 @@ switches the font and then switches back.
 
 The game runs in the [CHGame Emulator](https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator)
 extension for VS Code (`devchew.chgame-emulator`, recommended by the workspace in `.vscode/extensions.json`).
-It is configured in `chgame.ini` (`[emulator]`): it runs `build/rev1/DiamondMine.ino.chg` on the Rev1 board and reloads it after
+It is configured in `chgame.ini` (`[emulator]`): it runs the story, `build/story/rev1/DiamondMine.ino.chg`, on the Rev1 board (change `rom_path` for the challenges) and reloads it after
 every build, so just press **Ctrl+Shift+B** / **Cmd+Shift+B** and watch it restart.
 
 ## IntelliSense (VS Code)
 
 With the C/C++ extension (`ms-vscode.cpptools`), `scripts/setup.sh` generates `.vscode/c_cpp_properties.json`
 from the compilation database of arduino-cli: the CHGame core, its libraries, the defines and the RISC-V
-compiler, so completion and go-to-definition work in `DiamondMine.ino`. The file holds paths of your machine and
+compiler, so completion and go-to-definition work in the sketches. The file holds paths of your machine and
 is not committed. Re-run it after updating the core, adding a library or switching boards:
 
 ```bash
-bash scripts/intellisense.sh       # or rev0
+bash scripts/intellisense.sh       # or: rev0, rev1 challenges
 ```
 
 ## Web version (GitHub Pages)
 
-Every push to `master` builds the game and deploys it with the
+Every push to `master` builds both games and deploys them with the
 [web build of CHGame Emulator](https://github.com/joyrider3774/chgame_emulator) to GitHub Pages
 (`.github/workflows/page.yml`). In the repository settings, set *Pages > Source* to *GitHub Actions*.
 
@@ -197,26 +209,38 @@ bash scripts/web.sh --no-build # assemble _site/ from the last build
 
 The page is in `web/`, plain HTML, CSS and JavaScript:
 
-- `index.html` and `style.css`: the landing page and the look of the player. `scripts/web.sh` replaces the `@...@` marks
+- `index.html` and `style.css`: the landing page and the look of the player. It shows the story, or the challenges with
+  `?game=challenges`; `data-only="story"` or `"challenges"` marks what belongs to one of them. `scripts/web.sh` replaces the `@...@` marks
   with versions and copies the `screenshots/` the page uses.
 - `player.js`: starts the emulator after a click on *Play* and turns the on-screen buttons into its keys. On a touch
   screen the game opens over the whole window.
 - `stats.js`: sends page and game events to Umami, only from `devchew.github.io`. It reads the progress (shop, contracts,
-  land, win) from the save of the story version (magic `DMIN`), so it reports no progress for the challenges yet.
+  land, win) from the save of the story: after changing its `SAVE_VERSION` or `GameState`, update the offsets there. The
+  challenges report no progress yet.
 - `img/`: sprites of the game as PNGs. After changing one of them, run `python3 scripts/web_sprites.py`.
 
-The plain emulator page is still there, at `CHGame_Emulator.html?board=rev1&rom=DiamondMine.bin`.
+The plain emulator page is still there, at `CHGame_Emulator.html?board=rev1&rom=DiamondMine.bin` (or `DiamondMineChallenges.bin`).
 
 ## Releases
 
-A push to `master` that changes the game (`DiamondMine/` or `scripts/build.sh`) also publishes a new
-[GitHub release](https://github.com/devchew/diamond-mine/releases) (`.github/workflows/release.yml`) with the game built for Rev0 and Rev1: `.chg`, `.bin` and `.hex` for each. The version is
-`v1.0.<run number>`; for a bigger version change `VERSION_PREFIX` in the workflow.
+Each game has [releases](https://github.com/devchew/diamond-mine/releases) of its own, published by a push to `master` that
+changes it: its folder in `games/`. A change in `lib/MineCore/` or `scripts/build.sh` releases both. A release holds the game
+built for Rev0 and Rev1: `.chg`, `.bin` and `.hex` for each.
 
-To publish one without such a change, for example after changing the board options in `scripts/common.sh`, run
-*Release game* by hand from the *Actions* tab, on `master`.
+| Game | Workflow | Version |
+|---|---|---|
+| The story | `.github/workflows/release.yml` | `v1.0.<run number>`, always the "latest" release |
+| Challenges | `.github/workflows/release-challenges.yml` | `challenges-v1.0.<run number>` |
+
+Both call `release-game.yml`. For a bigger version change `tag` in the game's workflow. To publish one without such a change,
+for example after changing the board options in `scripts/common.sh`, run its workflow by hand from the *Actions* tab, on
+`master`.
 
 ## Flashing a device
 
-To flash a real device, open `DiamondMine/DiamondMine.ino` in Arduino IDE, pick *CHGame Boards > CHGame Rev1*
+The easiest way is a file from a release, or from `build/<game>/<board>/` after `scripts/build.sh`.
+
+To flash from Arduino IDE, it must find the shared code first: copy or link `lib/MineCore` into the `libraries` folder of
+your sketchbook (on macOS: `ln -s "$PWD/lib/MineCore" ~/Documents/Arduino/libraries/MineCore`). Then open
+`games/DiamondMine/DiamondMine.ino` or `games/DiamondMineChallenges/DiamondMineChallenges.ino`, pick *CHGame Boards > CHGame Rev1*
 and press Upload.

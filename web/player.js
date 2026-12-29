@@ -4,8 +4,9 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const player = $("player"), stage = $("stage"), message = $("message");
-  // The saves are kept under this name: don't change it, or players lose theirs.
-  const ROM_PATH = "/roms/DiamondMine.bin";
+  const challenges = document.documentElement.dataset.game === "challenges";
+  // The saves are kept under these names: don't change them, or players lose theirs.
+  const ROM_PATH = challenges ? "/roms/DiamondMineChallenges.bin" : "/roms/DiamondMine.bin";
 
   let state = "idle"; // idle > loading > running; failed
   let paused = false;
@@ -51,7 +52,7 @@
 
     let rom;
     try {
-      const response = await fetch(player.dataset.rom);
+      const response = await fetch(challenges ? player.dataset.romChallenges : player.dataset.romStory);
       if (!response.ok) throw new Error(response.status);
       rom = new Uint8Array(await response.arrayBuffer());
     } catch {
@@ -79,8 +80,8 @@
           $("poster").pause();
           $("poster").hidden = true;
           player.classList.add("started");
-          const saved = stats.watch(FS, () => state === "running" && !paused && !document.hidden);
-          stats.track("game-ready", { seconds: Math.round((performance.now() - asked) / 100) / 10, saved });
+          const saved = stats.watch(FS, () => state === "running" && !paused && !document.hidden, !challenges);
+          stats.track("game-ready", { seconds: Math.round((performance.now() - asked) / 100) / 10, saved, game: challenges ? "challenges" : "story" });
           update();
         });
       }],

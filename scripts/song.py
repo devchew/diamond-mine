@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The game's music: writes DiamondMine/src/audio/song.h, a song in ATMlib's (version 1) format.
+"""The game's music: writes lib/MineCore/src/mine/audio/song.h, a song in ATMlib's (version 1) format.
 
     python3 scripts/song.py
 
@@ -11,7 +11,7 @@ lowest, C0, is 125 Hz.
 import re
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parent.parent / "DiamondMine/src/audio/song.h"
+OUT = Path(__file__).resolve().parent.parent / "lib/MineCore/src/mine/audio/song.h"
 TICKS = 16  # an eighth note; at tempo 25 there are 50 ticks a second
 BAR = 8
 

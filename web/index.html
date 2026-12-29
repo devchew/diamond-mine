@@ -17,6 +17,8 @@
 <link rel="preload" href="fonts/Jersey10.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Only the real site counts: not a local preview, not a fork -->
 <script defer src="https://umami.polmaciex.pl/script.js" data-website-id="dd4bea88-cb5f-4d95-9e52-912fc4f43e28" data-domains="devchew.github.io"></script>
+<!-- Which game: ?game=challenges, or the story. style.css hides what is marked as only for the other one -->
+<script>document.documentElement.dataset.game = new URLSearchParams(location.search).get("game") === "challenges" ? "challenges" : "story";</script>
 <link rel="stylesheet" href="style.css?v=@SITE_VERSION@">
 </head>
 <body>
@@ -24,16 +26,22 @@
 <header class="hero">
   <div class="hero-text" data-page>
     <h1><img src="img/diamond.png" alt="" width="16" height="16">Diamond Mine</h1>
-    <p class="lead">You bought a plot of land: narrow, but very, very long. The diamonds lie at its far end.</p>
+    <p class="lead" data-only="story">You bought a plot of land: narrow, but very, very long. The diamonds lie at its far end.</p>
+    <p class="lead" data-only="challenges">Ten plots, ten orders. Build the cheapest mine that delivers, or the fastest.</p>
+    <nav class="games" aria-label="Choose the game">
+      <a class="button" data-link="story" data-for="story" href="./">Story</a>
+      <a class="button" data-link="challenges" data-for="challenges" href="?game=challenges">Challenges</a>
+    </nav>
     <p>A small factory game for the <a data-link="chgame" href="https://github.com/bateske/CHGame">CHGame</a> handheld. Play it right here, on a computer or a phone.</p>
     <p class="actions">
       <button class="button gold" type="button" data-play>Play</button>
-      <a class="button" data-link="download" href="https://github.com/devchew/diamond-mine/releases/latest">Download</a>
+      <a class="button" data-only="story" data-link="download" href="https://github.com/devchew/diamond-mine/releases/latest">Download</a>
+      <a class="button" data-only="challenges" data-link="download" href="https://github.com/devchew/diamond-mine/releases?q=challenges">Download</a>
       <a class="button" data-link="source" href="https://github.com/devchew/diamond-mine">Source code</a>
     </p>
   </div>
 
-  <section class="player" id="player" aria-label="Diamond Mine, the game" data-rom="DiamondMine.bin?v=@ROM_VERSION@" data-emulator="@EMU_VERSION@">
+  <section class="player" id="player" aria-label="Diamond Mine, the game" data-rom-story="DiamondMine.bin?v=@STORY_VERSION@" data-rom-challenges="DiamondMineChallenges.bin?v=@CHALLENGES_VERSION@" data-emulator="@EMU_VERSION@">
     <div class="bar">
       <strong>Diamond Mine</strong>
       <button class="button gold" type="button" id="back">Back</button>
@@ -59,7 +67,8 @@
         <div><dt>B</dt><dd>build. Hold it with the D-pad to lay a line of belts</dd></div>
         <div><dt>A</dt><dd>rotate, close</dd></div>
         <div><dt>Select</dt><dd>next machine or tool</dd></div>
-        <div><dt>Start</dt><dd>shop. Hold it for the menu, to save the game</dd></div>
+        <div data-only="story"><dt>Start</dt><dd>shop. Hold it for the menu, to save the game</dd></div>
+        <div data-only="challenges"><dt>Start</dt><dd>run the mine, or stop it. Hold it for the menu</dd></div>
       </dl>
     </div>
 
@@ -88,13 +97,19 @@
 </div>
 
 <main data-page>
-  <section class="wrap story" data-section="about">
+  <section class="wrap story" data-section="challenges" data-only="challenges">
+    <h2>Cheap or fast?</h2>
+    <p>Pick a challenge, such as 100 coal or 50 diamonds, and design the mine with everything switched off. There is no limit on machines, but each one adds to the cost.</p>
+    <p>Then press Start. Nothing can be changed any more, and the clock runs until the order is delivered. The lowest cost and the best time are separate records, each with a star to earn.</p>
+  </section>
+
+  <section class="wrap story" data-section="about" data-only="story">
     <h2>Dig your way down</h2>
     <p>You are an engineer, and you can only afford the first few metres of your land. Put drills on ore, lay belts to the loading bay, and it sells everything it gets.</p>
     <p>Spend the money on more machines, faster belts and the next rows of land, and dig your way down to the diamonds. Selling the first one wins the game.</p>
   </section>
 
-  <section class="wrap shots" data-section="screenshots" aria-label="Screenshots">
+  <section class="wrap shots" data-section="screenshots" data-only="story" aria-label="Screenshots">
     <figure><img src="screenshots/gameplay_x4_2_coal.png" alt="Coal drills and belts on the first plot" width="512" height="512" loading="lazy"><figcaption>Start with a little coal...</figcaption></figure>
     <figure><img src="screenshots/gameplay_x4_3_iron.png" alt="Iron ore smelted into bars" width="512" height="512" loading="lazy"><figcaption>...then smelt iron into bars</figcaption></figure>
     <figure><img src="screenshots/gameplay_x4_5_silver.png" alt="Silver going through crushers and smelters" width="512" height="512" loading="lazy"><figcaption>Silver needs a crusher, too</figcaption></figure>
@@ -111,9 +126,9 @@
       <li><i class="sprite smelter"></i><div><h3>Smelters</h3><p>Turn ore into bars, which are worth much more.</p></div></li>
       <li><i class="sprite crusher"></i><div><h3>Crushers</h3><p>Prepare silver ore, which cannot be smelted as it is.</p></div></li>
       <li><i class="sprite splitter"></i><div><h3>Splitters</h3><p>Share one belt out to the left and the right.</p></div></li>
-      <li><i class="sprite dynamite"></i><div><h3>Dynamite</h3><p>Clears the rocks that block your land. The shop sells it late in the game.</p></div></li>
+      <li data-only="story"><i class="sprite dynamite"></i><div><h3>Dynamite</h3><p>Clears the rocks that block your land. The shop sells it late in the game.</p></div></li>
     </ul>
-    <p class="note"><strong>Contracts</strong> pay a bonus for a delivery, and finishing them unlocks more in the shop. The mine keeps working while you are in there.</p>
+    <p class="note" data-only="story"><strong>Contracts</strong> pay a bonus for a delivery, and finishing them unlocks more in the shop. The mine keeps working while you are in there.</p>
   </section>
 
   <section class="wrap" data-section="controls">
@@ -121,13 +136,13 @@
     <p>On a phone, the console's buttons are on the screen. A gamepad works, too.</p>
     <div class="table">
       <table>
-        <thead><tr><th>Button</th><th>Keyboard</th><th>In the game</th><th>In the shop or the menu</th></tr></thead>
+        <thead><tr><th>Button</th><th>Keyboard</th><th>In the game</th><th>In a list or the menu</th></tr></thead>
         <tbody>
           <tr><th>D-pad</th><td><kbd>Arrows</kbd> <kbd>WASD</kbd></td><td>move the cursor</td><td>choose</td></tr>
-          <tr><th>B</th><td><kbd>Z</kbd></td><td>build, remove or blast. Hold it and move to lay a line of belts</td><td>buy, pick</td></tr>
+          <tr><th>B</th><td><kbd>Z</kbd></td><td>build, remove or blast. Hold it and move to lay a line of belts<span data-only="challenges">. While the mine runs, hold it to go faster</span></td><td>buy, pick</td></tr>
           <tr><th>A</th><td><kbd>X</kbd> <kbd>Space</kbd></td><td>rotate the machine under the cursor</td><td>close, next</td></tr>
           <tr><th>Select</th><td><kbd>Backspace</kbd> <kbd>Right Shift</kbd></td><td>next machine or tool</td><td></td></tr>
-          <tr><th>Start</th><td><kbd>Enter</kbd></td><td>open the shop, once you have earned some money. Hold it to open the menu</td><td>close</td></tr>
+          <tr><th>Start</th><td><kbd>Enter</kbd></td><td><span data-only="story">open the shop, once you have earned some money.</span><span data-only="challenges">run the mine, or stop it.</span> Hold it to open the menu</td><td>close</td></tr>
         </tbody>
       </table>
     </div>

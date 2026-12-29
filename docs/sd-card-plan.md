@@ -7,6 +7,8 @@ Status: do zrobienia. Sprawdzone zostały możliwości sprzętu, bibliotek i emu
 Każda ukończona kopalnia zapisuje się na karcie SD jako osobny plik z układem maszyn i wynikiem. Liczbę zapisów
 ogranicza wtedy karta, a nie 244 bajty zapisu w konsoli. Zapisane kopalnie ogląda się w grze.
 
+Dotyczy gry `games/DiamondMineChallenges/`; ścieżki bez pełnego adresu są w jej `src/` albo w `lib/MineCore/src/mine/`.
+
 ## Punkt wyjścia
 
 | | Stan |
@@ -71,7 +73,7 @@ może być inna, więc czas mógłby się nieznacznie różnić. Przed startem t
 
 ### 2. Zapis na kartę
 
-Nowy moduł `DiamondMine/src/card/`, z CHSd do odczytu.
+Nowy moduł `games/DiamondMineChallenges/src/card/`, z CHSd do odczytu.
 
 - `sd::init()` i odczyt zostają z CHSd. Do dopisania jest zapis bloku (CMD24) z czekaniem na koniec zapisu.
 - CHSd nie udostępnia adresu bloku ani stanu karty potrzebnych do zapisu. Trzeba zrobić własną, zmienioną kopię w `src/card/`,

@@ -1,7 +1,16 @@
 # Shared settings for the CHGame scripts. Source this, don't run it.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SKETCH="$ROOT/DiamondMine"
-SKETCH_NAME="DiamondMine"
+CORE_LIB="$ROOT/lib/MineCore" # what the games share
+
+# The games: the story and the challenges. sketch_name_for <game>: its sketch, in games/<name>/.
+GAMES="story challenges"
+sketch_name_for() {
+  case "$1" in
+    story)      echo "DiamondMine" ;;
+    challenges) echo "DiamondMineChallenges" ;;
+    *) echo "error: unknown game '$1' (use story or challenges)" >&2; return 1 ;;
+  esac
+}
 BUILD_DIR="$ROOT/build"
 
 CHGAME_BOARD_URL="https://github.com/bateske/CHGame/releases/latest/download/package_chgame_index.json"
@@ -92,10 +101,10 @@ fqbn_for() {
   esac
 }
 
-# build_dir_for <rev1|rev0>: where build.sh puts that board's files.
+# build_dir_for <game> <rev1|rev0>: where build.sh puts that game's files for that board.
 build_dir_for() {
-  case "${1:-rev1}" in
-    rev1.5) echo "$BUILD_DIR/rev1" ;;
-    *)      echo "$BUILD_DIR/${1:-rev1}" ;;
+  case "${2:-rev1}" in
+    rev1.5) echo "$BUILD_DIR/$1/rev1" ;;
+    *)      echo "$BUILD_DIR/$1/${2:-rev1}" ;;
   esac
 }

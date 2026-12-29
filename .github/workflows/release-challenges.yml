@@ -1,0 +1,30 @@
+# Releases the challenges after every merge to master that changes it or the code the games share.
+# Separate from page.yml: that one also runs for the page, and its concurrency group skips queued runs.
+name: Release challenges
+
+on:
+  push:
+    branches: ["master"]
+    # Only what ends up in the game: not the web page, the docs or the screenshots
+    paths:
+      - "games/DiamondMineChallenges/**"
+      - "lib/MineCore/**"
+      - "scripts/build.sh"
+
+  # A release by hand from the Actions tab, e.g. after changing the board options in scripts/common.sh
+  workflow_dispatch:
+
+# Lets GITHUB_TOKEN create the tag and the release
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: ./.github/workflows/release-game.yml
+    with:
+      game: challenges
+      sketch: DiamondMineChallenges
+      title: "Diamond Mine: Challenges"
+      # Releases are <tag>.<number of this workflow's run>. Change it for a bigger version.
+      tag: "challenges-v1.0"
+      latest: false

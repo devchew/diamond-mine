@@ -16,5 +16,7 @@ inline void gfx_hline(int, int, int, int) {}
 inline void gfx_dither(int, int, int, int, int, int) {}
 inline void gfx_setClip(int, int, int, int) {}
 inline void gfx_resetClip() {}
+inline int gfx_textWidth(const char *) { return 0; }
+inline void gfx_text(int, int, const char *, int) {}
 inline char *fmtInt(char *p, int32_t) { return p; }
 inline char *fmtTime(char *p, uint16_t) { return p; }

@@ -2,20 +2,21 @@
 # Generate .vscode/c_cpp_properties.json for the VS Code C/C++ extension (IntelliSense),
 # with the include paths, defines and compiler arduino-cli really uses for the sketch.
 # Re-run after changing the board, updating the CHGame core or adding a library.
-# Usage: intellisense.sh [rev1|rev0]   (default rev1)
+# Usage: intellisense.sh [rev1|rev0] [story|challenges]   (default rev1 story; the shared code is the same in both)
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_cli
 require_rosetta
 
 BOARD="${1:-rev1}"
+SKETCH_NAME="$(sketch_name_for "${2:-story}")"
 FQBN="$(fqbn_for "$BOARD")"
 DB_DIR="$BUILD_DIR/intellisense"
 DB="$DB_DIR/compile_commands.json"
 OUT="$ROOT/.vscode/c_cpp_properties.json"
 
 echo "== Compilation database for $FQBN =="
-"$ARDUINO_CLI" compile --fqbn "$FQBN" --only-compilation-database --build-path "$DB_DIR" "$SKETCH" >/dev/null
+"$ARDUINO_CLI" compile --fqbn "$FQBN" --only-compilation-database --build-path "$DB_DIR" --library "$CORE_LIB" "$ROOT/games/$SKETCH_NAME" >/dev/null
 
 # arduino-cli writes one argument per line. Take the arguments of the sketch's own entry
 # (the .ino turned into .ino.cpp) and sort them into compiler / -I / -D / -std / -m flags.

@@ -354,3 +354,11 @@ footer p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .belt, .belt i { animation-play-state: paused; }
 }
+
+/* ---- Two games on one page: html[data-game] is the one shown ---- */
+
+[data-game="story"] [data-only="challenges"],
+[data-game="challenges"] [data-only="story"] { display: none !important; }
+.games { display: flex; gap: 14px; margin-bottom: 1.2em; }
+[data-game="story"] [data-for="story"],
+[data-game="challenges"] [data-for="challenges"] { background: var(--gold); color: var(--black); }

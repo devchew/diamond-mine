@@ -1,20 +1,30 @@
 #!/usr/bin/env bash
-# Compile the sketch for both boards, or only the given ones. Each board gets its own folder:
-# build/rev0/ and build/rev1/. Usage: build.sh [rev0|rev1]...   (default: both)
+# Compile the games for the boards. Each one gets its own folder: build/<game>/<board>/.
+# Usage: build.sh [story|challenges]... [rev0|rev1]...   (default: both games, both boards)
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_cli
 require_rosetta
 
-[ $# -gt 0 ] || set -- rev0 rev1
+# Sort the arguments, rejecting a wrong name before compiling anything.
+BUILD_GAMES=()
+BUILD_BOARDS=()
+for ARG in "$@"; do
+  case "$ARG" in
+    rev*) fqbn_for "$ARG" >/dev/null; BUILD_BOARDS+=("$ARG") ;;
+    *)    sketch_name_for "$ARG" >/dev/null; BUILD_GAMES+=("$ARG") ;;
+  esac
+done
+[ ${#BUILD_GAMES[@]} -gt 0 ] || read -ra BUILD_GAMES <<<"$GAMES"
+[ ${#BUILD_BOARDS[@]} -gt 0 ] || BUILD_BOARDS=(rev0 rev1)
 
-# Reject a wrong name before compiling anything.
-for BOARD in "$@"; do fqbn_for "$BOARD" >/dev/null; done
-
-for BOARD in "$@"; do
-  FQBN="$(fqbn_for "$BOARD")"
-  OUT_DIR="$(build_dir_for "$BOARD")"
-  echo "== Building $SKETCH_NAME for $FQBN =="
-  "$ARDUINO_CLI" compile --fqbn "$FQBN" --output-dir "$OUT_DIR" "$SKETCH"
-  echo "== Output: $OUT_DIR/$SKETCH_NAME.ino.bin =="
+for GAME in "${BUILD_GAMES[@]}"; do
+  NAME="$(sketch_name_for "$GAME")"
+  for BOARD in "${BUILD_BOARDS[@]}"; do
+    FQBN="$(fqbn_for "$BOARD")"
+    OUT_DIR="$(build_dir_for "$GAME" "$BOARD")"
+    echo "== Building $NAME for $FQBN =="
+    "$ARDUINO_CLI" compile --fqbn "$FQBN" --library "$CORE_LIB" --output-dir "$OUT_DIR" "$ROOT/games/$NAME"
+    echo "== Output: $OUT_DIR/$NAME.ino.bin =="
+  done
 done

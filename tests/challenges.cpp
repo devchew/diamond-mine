@@ -11,12 +11,12 @@
 #include <random>
 #include <vector>
 
-#include "../DiamondMine/src/game/Game.h"
-#include "../DiamondMine/src/game/Items.h"
-#include "../DiamondMine/src/game/SaveGame.h"
-#include "../DiamondMine/src/game/Sounds.h"
-#include "../DiamondMine/src/map/Map.h"
-#include "../DiamondMine/src/ui/Dialog.h"
+#include "../games/DiamondMineChallenges/src/game/Game.h"
+#include <mine/game/Items.h>
+#include "../games/DiamondMineChallenges/src/game/SaveGame.h"
+#include <mine/game/Sounds.h>
+#include <mine/map/Map.h>
+#include <mine/ui/Dialog.h>
 
 ChGameStub chgame;
 static const char *lastToast = "";
