@@ -36,7 +36,7 @@ jobs:
         run: bash scripts/setup.sh --core-only
 
       - name: Build game
-        run: bash scripts/build.sh rev1
+        run: bash scripts/build.sh
 
       - name: Create release
         env:
@@ -44,8 +44,10 @@ jobs:
         run: |
           tag="v$VERSION_PREFIX.$GITHUB_RUN_NUMBER"
           mkdir dist
-          for ext in chg bin hex; do
-            cp "build/DiamondMine.ino.$ext" "dist/DiamondMine-$tag.$ext"
+          for board in rev0 rev1; do
+            for ext in chg bin hex; do
+              cp "build/$board/DiamondMine.ino.$ext" "dist/DiamondMine-$tag-$board.$ext"
+            done
           done
           gh release create "$tag" dist/* \
             --target "$GITHUB_SHA" \

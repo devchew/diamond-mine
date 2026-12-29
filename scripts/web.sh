@@ -17,7 +17,7 @@ done
 
 [ "$BUILD" = 1 ] && bash "$ROOT/scripts/build.sh" rev1
 
-BIN="$BUILD_DIR/$SKETCH_NAME.ino.bin"
+BIN="$(build_dir_for rev1)/$SKETCH_NAME.ino.bin"
 [ -f "$BIN" ] || { echo "error: $BIN not found. Build first." >&2; exit 1; }
 
 find_web_emulator() {
