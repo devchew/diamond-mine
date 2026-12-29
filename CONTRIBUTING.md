@@ -189,6 +189,8 @@ The page is in `web/`, plain HTML, CSS and JavaScript:
   with versions and copies the `screenshots/` the page uses.
 - `player.js`: starts the emulator after a click on *Play* and turns the on-screen buttons into its keys. On a touch
   screen the game opens over the whole window.
+- `stats.js`: sends page and game events to Umami, only from `devchew.github.io`. It reads the progress (shop, contracts,
+  land, win) from the game's save: after changing `SAVE_VERSION` or `GameState`, update the offsets there.
 - `img/`: sprites of the game as PNGs. After changing one of them, run `python3 scripts/web_sprites.py`.
 
 The plain emulator page is still there, at `CHGame_Emulator.html?board=rev1&rom=DiamondMine.bin`.

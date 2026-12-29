@@ -15,6 +15,8 @@
 <link rel="icon" type="image/png" href="img/icon.png">
 <link rel="apple-touch-icon" href="img/icon.png">
 <link rel="preload" href="fonts/Jersey10.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Only the real site counts: not a local preview, not a fork -->
+<script defer src="https://umami.polmaciex.pl/script.js" data-website-id="dd4bea88-cb5f-4d95-9e52-912fc4f43e28" data-domains="devchew.github.io"></script>
 <link rel="stylesheet" href="style.css?v=@SITE_VERSION@">
 </head>
 <body>
@@ -23,11 +25,11 @@
   <div class="hero-text" data-page>
     <h1><img src="img/diamond.png" alt="" width="16" height="16">Diamond Mine</h1>
     <p class="lead">You bought a plot of land: narrow, but very, very long. The diamonds lie at its far end.</p>
-    <p>A small factory game for the <a href="https://github.com/bateske/CHGame">CHGame</a> handheld. Play it right here, on a computer or a phone.</p>
+    <p>A small factory game for the <a data-link="chgame" href="https://github.com/bateske/CHGame">CHGame</a> handheld. Play it right here, on a computer or a phone.</p>
     <p class="actions">
       <button class="button gold" type="button" data-play>Play</button>
-      <a class="button" href="https://github.com/devchew/diamond-mine/releases/latest">Download</a>
-      <a class="button" href="https://github.com/devchew/diamond-mine">Source code</a>
+      <a class="button" data-link="download" href="https://github.com/devchew/diamond-mine/releases/latest">Download</a>
+      <a class="button" data-link="source" href="https://github.com/devchew/diamond-mine">Source code</a>
     </p>
   </div>
 
@@ -86,13 +88,13 @@
 </div>
 
 <main data-page>
-  <section class="wrap story">
+  <section class="wrap story" data-section="about">
     <h2>Dig your way down</h2>
     <p>You are an engineer, and you can only afford the first few metres of your land. Put drills on ore, lay belts to the loading bay, and it sells everything it gets.</p>
     <p>Spend the money on more machines, faster belts and the next rows of land, and dig your way down to the diamonds. Selling the first one wins the game.</p>
   </section>
 
-  <section class="wrap shots" aria-label="Screenshots">
+  <section class="wrap shots" data-section="screenshots" aria-label="Screenshots">
     <figure><img src="screenshots/gameplay_x4_2_coal.png" alt="Coal drills and belts on the first plot" width="512" height="512" loading="lazy"><figcaption>Start with a little coal...</figcaption></figure>
     <figure><img src="screenshots/gameplay_x4_3_iron.png" alt="Iron ore smelted into bars" width="512" height="512" loading="lazy"><figcaption>...then smelt iron into bars</figcaption></figure>
     <figure><img src="screenshots/gameplay_x4_5_silver.png" alt="Silver going through crushers and smelters" width="512" height="512" loading="lazy"><figcaption>Silver needs a crusher, too</figcaption></figure>
@@ -101,7 +103,7 @@
     <figure><img src="screenshots/gameplay_x4_7_diamonds.png" alt="Belts full of diamonds" width="512" height="512" loading="lazy"><figcaption>Diamonds at last!</figcaption></figure>
   </section>
 
-  <section class="wrap">
+  <section class="wrap" data-section="how-to-play">
     <h2>How to play</h2>
     <ul class="machines">
       <li><i class="sprite drill"></i><div><h3>Drills</h3><p>Mine the ore under them: coal, iron, copper, silver and diamonds.</p></div></li>
@@ -114,7 +116,7 @@
     <p class="note"><strong>Contracts</strong> pay a bonus for a delivery, and finishing them unlocks more in the shop. The mine keeps working while you are in there.</p>
   </section>
 
-  <section class="wrap">
+  <section class="wrap" data-section="controls">
     <h2>Controls</h2>
     <p>On a phone, the console's buttons are on the screen. A gamepad works, too.</p>
     <div class="table">
@@ -132,20 +134,21 @@
     <p class="note">Also on the keyboard: <kbd>P</kbd> pause, hold <kbd>Tab</kbd> to fast-forward, <kbd>F2</kbd> reset, <kbd>F10</kbd> screenshot, <kbd>Esc</kbd> to let go of the keyboard. The game saves itself in this browser.</p>
   </section>
 
-  <section class="wrap story">
+  <section class="wrap story" data-section="how-it-was-made">
     <h2>How it was made</h2>
     <p>At a time when AI is everywhere, I tried to make a game in the spirit of “AI-assisted”, not “AI-made”. I wrote the game with little more than code completion and drew most of the final sprites. Claude built the tools around it, and near the end optimized the game and made its music and sound effects.</p>
-    <p>Two VS Code extensions came out of it: <a href="https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator">CHGame Emulator</a> and a <a href="https://marketplace.visualstudio.com/items?itemName=devchew.chgame-designer">sprite and scene editor</a>. Some of the sprites are adapted from <a href="https://mwaayk.itch.io/16x16-automation-asset-pack">an asset pack by mwaayk</a>.</p>
+    <p>Two VS Code extensions came out of it: <a data-link="vscode-emulator" href="https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator">CHGame Emulator</a> and a <a data-link="vscode-designer" href="https://marketplace.visualstudio.com/items?itemName=devchew.chgame-designer">sprite and scene editor</a>. Some of the sprites are adapted from <a data-link="asset-pack" href="https://mwaayk.itch.io/16x16-automation-asset-pack">an asset pack by mwaayk</a>.</p>
   </section>
 </main>
 
 <footer data-page>
   <div class="wrap">
-    <p><a href="https://github.com/devchew/diamond-mine">Diamond Mine</a> by Devchew, for the <a href="https://github.com/bateske/CHGame">CHGame</a>.</p>
-    <p>Runs on <a href="https://github.com/joyrider3774/chgame_emulator">CHGame Emulator</a> (<a href="LICENSE">MIT licence</a>).</p>
+    <p><a data-link="source" href="https://github.com/devchew/diamond-mine">Diamond Mine</a> by Devchew, for the <a data-link="chgame" href="https://github.com/bateske/CHGame">CHGame</a>.</p>
+    <p>Runs on <a data-link="web-emulator" href="https://github.com/joyrider3774/chgame_emulator">CHGame Emulator</a> (<a href="LICENSE">MIT licence</a>).</p>
   </div>
 </footer>
 
+<script src="stats.js?v=@SITE_VERSION@"></script>
 <script src="player.js?v=@SITE_VERSION@"></script>
 </body>
 </html>

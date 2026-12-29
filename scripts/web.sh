@@ -54,7 +54,7 @@ mkdir -p "$SITE_DIR/screenshots"
 grep -oE 'screenshots/[A-Za-z0-9_]+\.(png|mp4)' "$ROOT/web/index.html" | sort -u | while read -r shot; do
   cp "$ROOT/$shot" "$SITE_DIR/$shot"
 done
-cat "$ROOT/web/style.css" "$ROOT/web/player.js" > "$SITE_DIR/.version"
+cat "$ROOT/web"/*.css "$ROOT/web"/*.js > "$SITE_DIR/.version"
 SITE_VER="$(sha256_of "$SITE_DIR/.version" | cut -c1-12)"
 rm "$SITE_DIR/.version"
 sed -e "s/@ROM_VERSION@/$VER/g" -e "s/@SITE_VERSION@/$SITE_VER/g" -e "s/@EMU_VERSION@/$EMU_VERSION/g" \
