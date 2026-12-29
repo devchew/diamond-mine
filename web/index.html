@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diamond Mine</title>
+<meta name="description" content="A small factory game about a very long plot of land. Play it in your browser, on a computer or a phone.">
+<meta name="theme-color" content="#222233">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Diamond Mine">
+<meta property="og:description" content="Put drills on ore, lay belts and dig your way down to the diamonds. A small factory game for the CHGame handheld, playable in your browser.">
+<meta property="og:url" content="https://devchew.github.io/diamond-mine/">
+<meta property="og:image" content="https://devchew.github.io/diamond-mine/screenshots/title_x4_1.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="fonts/Jersey10.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=@SITE_VERSION@">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-text" data-page>
+    <h1><img src="img/diamond.png" alt="" width="16" height="16">Diamond Mine</h1>
+    <p class="lead">You bought a plot of land: narrow, but very, very long. The diamonds lie at its far end.</p>
+    <p>A small factory game for the <a href="https://github.com/bateske/CHGame">CHGame</a> handheld. Play it right here, on a computer or a phone.</p>
+    <p class="actions">
+      <button class="button gold" type="button" data-play>Play</button>
+      <a class="button" href="https://github.com/devchew/diamond-mine/releases/latest">Download</a>
+      <a class="button" href="https://github.com/devchew/diamond-mine">Source code</a>
+    </p>
+  </div>
+
+  <section class="player" id="player" aria-label="Diamond Mine, the game" data-rom="DiamondMine.bin?v=@ROM_VERSION@" data-emulator="@EMU_VERSION@">
+    <div class="bar">
+      <strong>Diamond Mine</strong>
+      <button class="button gold" type="button" id="back">Back</button>
+    </div>
+
+    <div class="stage" id="stage" tabindex="-1">
+      <div class="crop"><canvas id="canvas" width="512" height="536" tabindex="-1"></canvas></div>
+      <video id="poster" src="screenshots/title_loop_x4.mp4" poster="screenshots/title_x4_1.png" width="512" height="512" autoplay loop muted playsinline aria-hidden="true"></video>
+      <button class="start" type="button" id="start" data-play><span class="button gold">Play</span></button>
+      <p class="message" id="message" role="status" hidden></p>
+      <p class="resume" id="resume" hidden>Click to control the game</p>
+    </div>
+
+    <div class="tools" id="tools">
+      <div class="tools-row">
+        <button class="button" type="button" id="sound" aria-pressed="true">Sound: on</button>
+        <button class="button" type="button" id="reset">Reset</button>
+        <button class="button" type="button" id="fullscreen">Full screen</button>
+        <button class="button gold" type="button" id="menu-close">Continue</button>
+      </div>
+      <dl class="tools-help">
+        <div><dt>D-pad</dt><dd>move the cursor</dd></div>
+        <div><dt>B</dt><dd>build. Hold it with the D-pad to lay a line of belts</dd></div>
+        <div><dt>A</dt><dd>rotate, close</dd></div>
+        <div><dt>Select</dt><dd>next machine or tool</dd></div>
+        <div><dt>Start</dt><dd>shop. Hold it for the menu, to save the game</dd></div>
+      </dl>
+    </div>
+
+    <div class="pad" id="pad" aria-label="Console buttons">
+      <div class="dpad" id="dpad">
+        <span class="key up" data-dir="up"></span>
+        <span class="key left" data-dir="left"></span>
+        <span class="key right" data-dir="right"></span>
+        <span class="key down" data-dir="down"></span>
+      </div>
+      <div class="ab">
+        <button class="key round b" type="button" data-key="b">B</button>
+        <button class="key round a" type="button" data-key="a">A</button>
+      </div>
+      <div class="system">
+        <button class="key pill" type="button" data-key="start">Start</button>
+        <button class="key pill" type="button" data-key="select">Select</button>
+        <button class="key menu" type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="tools"></button>
+      </div>
+    </div>
+  </section>
+</header>
+
+<div class="belt" aria-hidden="true" data-page>
+  <i class="item-iron-ore"></i><i class="item-iron-bar"></i><i class="item-coal"></i><i class="item-silver-bar"></i><i class="item-diamond"></i>
+</div>
+
+<main data-page>
+  <section class="wrap story">
+    <h2>Dig your way down</h2>
+    <p>You are an engineer, and you can only afford the first few metres of your land. Put drills on ore, lay belts to the loading bay, and it sells everything it gets.</p>
+    <p>Spend the money on more machines, faster belts and the next rows of land, and dig your way down to the diamonds. Selling the first one wins the game.</p>
+  </section>
+
+  <section class="wrap shots" aria-label="Screenshots">
+    <figure><img src="screenshots/gameplay_x4_2_coal.png" alt="Coal drills and belts on the first plot" width="512" height="512" loading="lazy"><figcaption>Start with a little coal...</figcaption></figure>
+    <figure><img src="screenshots/gameplay_x4_3_iron.png" alt="Iron ore smelted into bars" width="512" height="512" loading="lazy"><figcaption>...then smelt iron into bars</figcaption></figure>
+    <figure><img src="screenshots/gameplay_x4_5_silver.png" alt="Silver going through crushers and smelters" width="512" height="512" loading="lazy"><figcaption>Silver needs a crusher, too</figcaption></figure>
+    <figure><img src="screenshots/gameplay_x4_4_shop.png" alt="The shop" width="512" height="512" loading="lazy"><figcaption>Spend it all in the shop</figcaption></figure>
+    <figure><img src="screenshots/gameplay_x4_8_dynamite.png" alt="Dynamite blowing up a rock" width="512" height="512" loading="lazy"><figcaption>Blow up the rocks in your way</figcaption></figure>
+    <figure><img src="screenshots/gameplay_x4_7_diamonds.png" alt="Belts full of diamonds" width="512" height="512" loading="lazy"><figcaption>Diamonds at last!</figcaption></figure>
+  </section>
+
+  <section class="wrap">
+    <h2>How to play</h2>
+    <ul class="machines">
+      <li><i class="sprite drill"></i><div><h3>Drills</h3><p>Mine the ore under them: coal, iron, copper, silver and diamonds.</p></div></li>
+      <li><i class="sprite conveyor"></i><div><h3>Belts</h3><p>Carry it to one of the orange ramps of the loading bay, at the top of the plot.</p></div></li>
+      <li><i class="sprite smelter"></i><div><h3>Smelters</h3><p>Turn ore into bars, which are worth much more.</p></div></li>
+      <li><i class="sprite crusher"></i><div><h3>Crushers</h3><p>Prepare silver ore, which cannot be smelted as it is.</p></div></li>
+      <li><i class="sprite splitter"></i><div><h3>Splitters</h3><p>Share one belt out to the left and the right.</p></div></li>
+      <li><i class="sprite dynamite"></i><div><h3>Dynamite</h3><p>Clears the rocks that block your land. The shop sells it late in the game.</p></div></li>
+    </ul>
+    <p class="note"><strong>Contracts</strong> pay a bonus for a delivery, and finishing them unlocks more in the shop. The mine keeps working while you are in there.</p>
+  </section>
+
+  <section class="wrap">
+    <h2>Controls</h2>
+    <p>On a phone, the console's buttons are on the screen. A gamepad works, too.</p>
+    <div class="table">
+      <table>
+        <thead><tr><th>Button</th><th>Keyboard</th><th>In the game</th><th>In the shop or the menu</th></tr></thead>
+        <tbody>
+          <tr><th>D-pad</th><td><kbd>Arrows</kbd> <kbd>WASD</kbd></td><td>move the cursor</td><td>choose</td></tr>
+          <tr><th>B</th><td><kbd>Z</kbd></td><td>build, remove or blast. Hold it and move to lay a line of belts</td><td>buy, pick</td></tr>
+          <tr><th>A</th><td><kbd>X</kbd> <kbd>Space</kbd></td><td>rotate the machine under the cursor</td><td>close, next</td></tr>
+          <tr><th>Select</th><td><kbd>Backspace</kbd> <kbd>Right Shift</kbd></td><td>next machine or tool</td><td></td></tr>
+          <tr><th>Start</th><td><kbd>Enter</kbd></td><td>open the shop, once you have earned some money. Hold it to open the menu</td><td>close</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Also on the keyboard: <kbd>P</kbd> pause, hold <kbd>Tab</kbd> to fast-forward, <kbd>F2</kbd> reset, <kbd>F10</kbd> screenshot, <kbd>Esc</kbd> to let go of the keyboard. The game saves itself in this browser.</p>
+  </section>
+
+  <section class="wrap story">
+    <h2>How it was made</h2>
+    <p>At a time when AI is everywhere, I tried to make a game in the spirit of “AI-assisted”, not “AI-made”. I wrote the game with little more than code completion and drew most of the final sprites. Claude built the tools around it, and near the end optimized the game and made its music and sound effects.</p>
+    <p>Two VS Code extensions came out of it: <a href="https://marketplace.visualstudio.com/items?itemName=devchew.chgame-emulator">CHGame Emulator</a> and a <a href="https://marketplace.visualstudio.com/items?itemName=devchew.chgame-designer">sprite and scene editor</a>. Some of the sprites are adapted from <a href="https://mwaayk.itch.io/16x16-automation-asset-pack">an asset pack by mwaayk</a>.</p>
+  </section>
+</main>
+
+<footer data-page>
+  <div class="wrap">
+    <p><a href="https://github.com/devchew/diamond-mine">Diamond Mine</a> by Devchew, for the <a href="https://github.com/bateske/CHGame">CHGame</a>.</p>
+    <p>Runs on <a href="https://github.com/joyrider3774/chgame_emulator">CHGame Emulator</a> (<a href="LICENSE">MIT licence</a>).</p>
+  </div>
+</footer>
+
+<script src="player.js?v=@SITE_VERSION@"></script>
+</body>
+</html>
