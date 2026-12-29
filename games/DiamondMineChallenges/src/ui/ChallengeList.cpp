@@ -1,4 +1,6 @@
 #include "ChallengeList.h"
+#include "MineList.h"
+#include <mine/sprites/ui.h>
 #include <mine/ui/Dialog.h>
 #include <mine/ui/Widgets.h>
 #include "../game/Game.h"
@@ -31,6 +33,10 @@ void openChallengeList() {
     row = last != CHALLENGE_NONE ? last : 0;
     scrollToSelected();
     sfx(Sfx::Open);
+}
+
+void closeChallengeList() {
+    open = false;
 }
 
 bool challengeListOpen() {
@@ -69,6 +75,10 @@ void updateChallengeList() {
         sfx(Sfx::Cursor);
     }
     scrollToSelected();
+    if (chgame.justPressed(SELECT_BUTTON)) {
+        openMineList(row);
+        return;
+    }
     if (chgame.justPressed(BTN_DO) || chgame.justPressed(START_BUTTON)) {
         open = false;
         if (row != currentChallenge) { // else its mine is still there
@@ -85,19 +95,25 @@ void updateChallengeList() {
     }
 }
 
+int drawListRow(uint8_t i, bool selected) {
+    int y = LIST_TOP + i * ROW_H;
+    gfx_fillRoundRect(2, y, 119, ROW_H - 2, 2, selected ? C_SLATE : C_BLACK); // the right edge keeps the scroll arrows
+    gfx_roundRect(2, y, 119, ROW_H - 2, 2, selected ? C_GOLD : C_STONE);
+    return y;
+}
+
+void drawStars(int y, uint8_t stars) {
+    for (uint8_t i = 0; i < 3; i++) {
+        drawStar(95 + i * 8, y, stars & (1 << i));
+    }
+}
+
 static void drawRow(uint8_t r) {
     const Challenge &c = CHALLENGES[r];
     const Record &best = records[r];
-    int y = LIST_TOP + (r - firstRow) * ROW_H;
-    bool selected = r == row;
-    gfx_fillRoundRect(2, y, 119, ROW_H - 2, 2, selected ? C_SLATE : C_BLACK); // the right edge keeps the scroll arrows
-    gfx_roundRect(2, y, 119, ROW_H - 2, 2, selected ? C_GOLD : C_STONE);
-
+    int y = drawListRow(r - firstRow, r == row);
     bigText(6, y + 2, c.name, C_WHITE);
-    uint8_t stars = starsFor(c, best);
-    for (uint8_t i = 0; i < 3; i++) {
-        drawStar(95 + i * 8, y + 2, stars & (1 << i));
-    }
+    drawStars(y + 2, starsFor(c, best));
 
     char buf[24];
     gfx_fillRect(4, y + 9, 10, 8, C_EARTH); // coal does not show on black
@@ -116,22 +132,28 @@ static void drawRow(uint8_t r) {
     }
 }
 
-void drawChallengeList() {
-    drawPage("Challenges");
-    for (uint8_t r = firstRow; r < challengeCount && r < firstRow + ROWS_VISIBLE; r++) {
-        drawRow(r);
-    }
-    // more rows above / below: small arrows on the right edge
-    if (firstRow > 0) {
+// Small arrows on the right edge.
+void drawListArrows(bool up, bool down) {
+    if (up) {
         gfx_pixel(124, LIST_TOP, C_GOLD);
         gfx_hline(123, LIST_TOP + 1, 3, C_GOLD);
         gfx_hline(122, LIST_TOP + 2, 5, C_GOLD);
     }
-    if (firstRow + ROWS_VISIBLE < challengeCount) {
+    if (down) {
         int y = LIST_TOP + ROWS_VISIBLE * ROW_H - 5;
         gfx_hline(122, y, 5, C_GOLD);
         gfx_hline(123, y + 1, 3, C_GOLD);
         gfx_pixel(124, y + 2, C_GOLD);
     }
+}
+
+void drawChallengeList() {
+    drawPage("Challenges");
+    for (uint8_t r = firstRow; r < challengeCount && r < firstRow + ROWS_VISIBLE; r++) {
+        drawRow(r);
+    }
+    drawListArrows(firstRow > 0, firstRow + ROWS_VISIBLE < challengeCount);
     drawPageButtons("Play", currentChallenge != CHALLENGE_NONE ? "Back" : nullptr);
+    gfx_blit(SPR_BUTTON_SELECT, 96, 117, SPR_BUTTON_SELECT_W, SPR_BUTTON_SELECT_H, SPRITE_TRANSPARENT);
+    gfx_text(114, 124, "SD", C_WHITE);
 }

@@ -14,6 +14,10 @@ enum class Phase : uint8_t {
 };
 extern Phase phase;
 
+// The mine on the plot is one from the SD card, to look at and to run (game/MineCard.h): it cannot be changed, sets no
+// records and does not go into the save.
+extern bool watching;
+
 #define CHALLENGE_NONE 0xFF
 extern uint8_t currentChallenge; // index into CHALLENGES; CHALLENGE_NONE until one is opened
 const Challenge &challenge();    // the current one: only when there is one

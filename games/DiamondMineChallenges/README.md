@@ -54,7 +54,7 @@ Nothing can be built on rocks.
 | B | build or remove with what is selected | hold: 4 times faster | pick |
 | hold B + D-pad | lay a line of belts, or remove along the way | | |
 | A | rotate the machine under the cursor | hold: 4 times faster | close / next |
-| SELECT | next machine, or remove | | |
+| SELECT | next machine, or remove | | in the list of challenges: the mines on the SD card |
 | START | run the mine | stop it and go back to the design | close |
 | hold START | open the menu | open the menu (the mine waits) | |
 
@@ -81,5 +81,21 @@ On a phone or a tablet, the buttons are on the screen.
 - **Sound** turns all sound on or off, **Music** only the tune.
 
 The records, the settings and the mine are saved by themselves.
+
+## Mines on an SD card
+
+With a microSD card in the slot, every mine you finish is saved on it as well, with its cost and time. The result page
+shows its number, such as `SD #14`. There is no limit but the size of the card. Without a card the game plays the same.
+
+SELECT in the list of challenges shows the mines saved for the one you are on, the newest first. LEFT and RIGHT turn
+the page. Pick one to look at it, and then:
+
+- START runs it again. That sets no records.
+- B, pressed twice, takes it over: you can change it, and it replaces the mine you were working on.
+- A goes back to the list, and your own mine is still there.
+
+The card must be FAT16 or FAT32. Cards of 64 GB and more usually come as exFAT: format them as FAT32 on a computer. The
+mines are text files in the folder `DMINE`, so you can copy them, share them and delete them there. The game itself
+never changes or deletes a file.
 
 The other game with the same machines: [the story](../DiamondMine/README.md). Back to [both](../../README.md).

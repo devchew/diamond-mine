@@ -1,10 +1,12 @@
 #include "Game.h"
+#include "MineCard.h"
 #include "SaveGame.h"
 #include <mine/game/Sounds.h>
 #include <mine/map/Map.h>
 #include <mine/ui/Dialog.h>
 
 Phase phase = Phase::Design;
+bool watching = false;
 uint8_t currentChallenge = CHALLENGE_NONE;
 Record records[MAX_CHALLENGES];
 
@@ -85,8 +87,12 @@ static void finish() {
     phase = Phase::Done;
     result.cost = gameCost();
     result.time = gameTime();
-    Record &best = records[currentChallenge];
     newRecords = 0;
+    if (watching) {
+        sfx(Sfx::Contract);
+        return;
+    }
+    Record &best = records[currentChallenge];
     if (best.time == 0 || result.cost < best.cost) {
         best.cost = result.cost;
         newRecords |= STAR_COST;
@@ -99,6 +105,7 @@ static void finish() {
     sfx(allStars ? Sfx::Win : Sfx::Contract);
     blinkLed(allStars ? 15 : 3);
     saveGameNow();
+    cardSaveMine();
 }
 
 void updateGame(uint8_t steps) {

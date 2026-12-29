@@ -89,8 +89,8 @@ void openChallenge(uint8_t index) {
 }
 
 void updateSave() {
-    if (currentChallenge == CHALLENGE_NONE) {
-        return; // the plot still shows the title's mine
+    if (currentChallenge == CHALLENGE_NONE || watching) {
+        return; // the plot still shows the title's mine, or one from the card
     }
     if (framesSinceSave < UINT16_MAX) {
         framesSinceSave++;

@@ -13,6 +13,7 @@
 
 #include "../games/DiamondMineChallenges/src/game/Game.h"
 #include <mine/game/Items.h>
+#include "../games/DiamondMineChallenges/src/game/MineCard.h"
 #include "../games/DiamondMineChallenges/src/game/SaveGame.h"
 #include <mine/game/Sounds.h>
 #include <mine/map/Map.h>
@@ -25,6 +26,7 @@ void sfx(Sfx) {}
 void blinkLed(uint8_t) {}
 void requestSave() {}
 void saveGameNow() {}
+void cardSaveMine() {}
 
 static int failures = 0;
 #define CHECK(ok, ...)                      \
@@ -279,6 +281,17 @@ int main(int argc, char **argv) {
         gameOpen(c);
         build(fast);
         int fastCost = gameCost();
+        // Loaded from the save or the SD card, the machines come in another order: the time must not change.
+        const uint32_t fastTime = play(LONG);
+        CHECK(fastTime == time, "the fast mine takes %.1f s, built in one go", fastTime / 10.0);
+        for (int i = 0; i < 20; i++) {
+            Mine shuffled = fast;
+            std::shuffle(shuffled.begin(), shuffled.end(), rng);
+            gameOpen(c);
+            build(shuffled);
+            uint32_t its = play(LONG);
+            CHECK(its == fastTime, "built in another order it takes %.1f s, not %.1f", its / 10.0, fastTime / 10.0);
+        }
         printf("   cheap: $%d in %.1f s   fast: $%d in %.1f s   stars: $%d, %d s\n", cost, slow / 10.0, fastCost, time / 10.0,
                ch.starCost, ch.starTime);
         if (verbose) {

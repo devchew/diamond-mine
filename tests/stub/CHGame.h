@@ -1,6 +1,7 @@
 // Just enough of CHGame to build the machines, the map and the game on a computer: nothing is drawn.
 #pragma once
 #include <stdint.h>
+#include <stdio.h>
 
 struct GFXfont;
 #define A_BUTTON 1
@@ -18,5 +19,13 @@ inline void gfx_setClip(int, int, int, int) {}
 inline void gfx_resetClip() {}
 inline int gfx_textWidth(const char *) { return 0; }
 inline void gfx_text(int, int, const char *, int) {}
-inline char *fmtInt(char *p, int32_t) { return p; }
+uint8_t *gfx_chunkScratch(); // tests/card.cpp has one
+inline char *fmtStr(char *p, const char *s) {
+    while (*s) {
+        *p++ = *s++;
+    }
+    *p = 0;
+    return p;
+}
+inline char *fmtInt(char *p, int32_t v) { return p + snprintf(p, 12, "%d", (int)v); }
 inline char *fmtTime(char *p, uint16_t) { return p; }

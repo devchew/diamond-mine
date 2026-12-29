@@ -6,8 +6,10 @@
 #include <mine/map/Map.h>
 #include <mine/ui/Title.h>
 #include "src/game/Game.h"
+#include "src/game/MineCard.h"
 #include "src/game/SaveGame.h"
 #include "src/ui/ChallengeList.h"
+#include "src/ui/MineList.h"
 #include "src/ui/Ui.h"
 
 void setup() {
@@ -38,7 +40,9 @@ void loop() {
         if (updateTitle()) {
             openChallengeList(); // from the next frame
         }
-    } else if (challengeListOpen()) {
+    } else if (mineListOpen()) {
+        updateMineList();
+    } else if (challengeListOpen() && !watching) {
         updateChallengeList();
     } else {
         updateUi();
@@ -63,8 +67,11 @@ void loop() {
         return;
     }
     updateSave(); // writes flash through CHGfx's scratch buffer: only while no flush runs
+    updateCard(); // the same goes for the SD card, which shares the panel's bus
     pal::commit();
-    if (challengeListOpen()) {
+    if (mineListOpen()) {
+        drawMineList();
+    } else if (challengeListOpen() && !watching) {
         drawChallengeList();
     } else {
         gfx_clear(C_BLACK);

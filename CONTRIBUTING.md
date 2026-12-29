@@ -11,7 +11,7 @@ starts from the official `Hello` example.
 |---|---|
 | `lib/MineCore/` | what the games share: `entities/` (drill, conveyor, splitter, ramp; smelter and crusher share `EntityProcessor`), `map/`, `audio/`, `sprites/`, `game/` (items, sounds, the machines in a save) and `ui/` (title screen, cursor and hotbar, messages, menu) |
 | `games/DiamondMine/` | the story: money, stock, contracts, land, dynamite, the shop |
-| `games/DiamondMineChallenges/` | the challenges: the plots, the design and the run, stars and records |
+| `games/DiamondMineChallenges/` | the challenges: the plots, the design and the run, stars and records; `src/card/` is the SD card |
 
 A game includes the shared code as `<mine/map/Map.h>`. What the shared code needs from the game is declared in
 `mine/Hooks.h`, and each game defines it: `gameDeliver`, `beltSpeed`, `gameBuild` and `gameDemolish`. It also defines its
@@ -35,6 +35,34 @@ that earn the stars. The plot is drawn in characters, 8 a row, up to 22 rows; it
 - `bash scripts/test.sh` plays all of them on your computer with the game's own code. It fails if one cannot be done or a
   star cannot be earned, and tells the cheapest and the fastest mine it found; `-v` draws them. The fast one comes from a
   random search, so a good player may beat it.
+- Never change the plot of a challenge that has been released: mines on SD cards are kept without the plot they stand on.
+
+### Mines on the SD card
+
+Each finished mine is a file `DMINE/WW-NNNNN.TXT`: the number of the challenge, then of the mine. It is text, one block of
+the card at most (512 bytes), written and read by `src/game/MineFile.cpp`:
+
+```
+DMINE 1
+02 Coal rush
+cost 31
+time 2022
+. . . . . b^. . 
+. . . . . b^. . 
+. . . . . D^. . 
+```
+
+The first line is the version of the format, the time is in tenths of a second. Then comes the plot, two characters a cell:
+the machine (`b` conveyor, `D` drill, `S` smelter, `C` crusher, `Y` splitter) and where it faces (`^ > v <`); `. ` is an
+empty cell. Somebody may have edited the file, so all of it is checked when it is read, and the cost is counted anew.
+
+- `src/card/` is a changed copy of CHSd, the read-only library of the CHGame package (MIT, see its `NOTICE`), with writing
+  added. What is new is written first and gets its name last, so a card pulled out half way costs at most two free clusters.
+- The card shares its bus with the screen: use it only from `updateCard()`, between `gfx_wait()` and the next flush.
+- `bash scripts/test.sh` saves mines to pretend cards in several formats, pulls them out after every block, and checks the
+  file system each time (also with `fsck_msdos` or `fsck.fat`, if there is one). It does not cover `SdSpi.cpp`: after a
+  change there, try it in the emulator and on a console, with a card that has nothing of value on it.
+- Keep the program under 50,432 bytes, or only one of the two save pages is left.
 
 ## Prerequisites
 
@@ -61,7 +89,7 @@ and generates the IntelliSense config (see below).
 ```bash
 bash scripts/build.sh                  # both games for both boards -> build/<game>/<board>/, .bin (.hex/.elf/.chg)
 bash scripts/build.sh story rev1       # one game, one board: story or challenges, rev1 or rev0
-bash scripts/test.sh                   # play every challenge on this computer
+bash scripts/test.sh                   # play every challenge and test the SD card code on this computer
 ```
 
 VS Code: **Ctrl+Shift+B** (**Cmd+Shift+B** on macOS) builds. The sprite and scene headers the

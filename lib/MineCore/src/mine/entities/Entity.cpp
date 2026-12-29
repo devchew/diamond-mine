@@ -92,7 +92,31 @@ void initEntities() {
     lastPlacedEntityIndex = ENTITY_MAP_NONE; // the player's first entity does not face like a ramp
 }
 
+// Puts the machines in the order of their cells. They are updated in the order of `entities`, which decides who
+// goes first where two belts meet: without this it would depend on the order they were built in.
+static void sortEntities() {
+    // Row by row; the free places last.
+    auto place = [](const Entity &e) { return e.type == ENTITY_NONE ? UINT16_MAX : e.y * MAP_TILES_WIDTH + e.x; };
+    const uint16_t last = lastPlacedEntityIndex != ENTITY_MAP_NONE ? place(entities[lastPlacedEntityIndex]) : UINT16_MAX;
+    for (int i = 1; i < MAX_ENTITIES; i++) {
+        const Entity e = entities[i];
+        int j = i;
+        for (; j > 0 && place(entities[j - 1]) > place(e); j--) {
+            entities[j] = entities[j - 1];
+        }
+        entities[j] = e;
+    }
+    lastPlacedEntityIndex = ENTITY_MAP_NONE;
+    for (int i = 0; i < MAX_ENTITIES && entities[i].type != ENTITY_NONE; i++) {
+        entitiesMap[entities[i].x][entities[i].y] = i;
+        if (place(entities[i]) == last) {
+            lastPlacedEntityIndex = i;
+        }
+    }
+}
+
 void resetEntities() {
+    sortEntities();
     updateBeltAnimTicks(); // init copies it
     for (Entity &e : entities) {
         if (e.type == ENTITY_NONE) {

@@ -2,6 +2,7 @@
 #include "ChallengeList.h"
 #include <mine/ui/Widgets.h>
 #include "../game/Game.h"
+#include "../game/MineCard.h"
 #include <mine/game/Sounds.h>
 #include <mine/sprites/icons.h>
 
@@ -25,7 +26,10 @@ void updateSummary() {
         openFrames++;
         return;
     }
-    if (chgame.justPressed(BTN_DO) || chgame.justPressed(START_BUTTON)) {
+    if (cardState == CardState::Busy) {
+        return; // the mine must stay until it is saved
+    }
+    if (chgame.justPressed(BTN_DO) || chgame.justPressed(START_BUTTON) || (watching && chgame.justPressed(BTN_TURN))) {
         gameStop();
         sfx(Sfx::Close);
     } else if (chgame.justPressed(BTN_TURN)) {
@@ -54,10 +58,45 @@ static void drawResult(int y, uint8_t star, const char *label, const char *value
     }
 }
 
+// Whether the mine went to the SD card, at the end of the title. Nothing without a card: it is an extra.
+static void drawCardState() {
+    char buf[16];
+    uint8_t colour = C_RED;
+    switch (cardState) {
+    case CardState::Ok: {
+        char *p = fmtStr(buf, "SD #");
+        fmtInt(p, cardNumber);
+        colour = C_GREEN;
+        break;
+    }
+    case CardState::Known:
+        fmtStr(buf, "On SD");
+        colour = C_GREEN;
+        break;
+    case CardState::Busy:
+        fmtStr(buf, "SD ...");
+        colour = C_WHITE;
+        break;
+    case CardState::Full:
+        fmtStr(buf, "SD full");
+        break;
+    case CardState::NoFormat:
+    case CardState::Failed:
+        fmtStr(buf, "SD failed");
+        break;
+    default:
+        return;
+    }
+    gfx_text(125 - gfx_textWidth(buf), 8, buf, colour);
+}
+
 void drawSummary() {
     const Challenge &c = challenge();
     const Record &best = records[currentChallenge];
     drawPage(c.name);
+    if (!watching) {
+        drawCardState();
+    }
 
     int y = 14;
     char buf[12], goal[12], record[12];
@@ -90,5 +129,5 @@ void drawSummary() {
     fmtTenths(record, best.time);
     drawResult(96, STAR_TIME, "Time", buf, goal, record);
 
-    drawPageButtons("Edit", "Challenges");
+    drawPageButtons(watching ? "OK" : "Edit", watching ? nullptr : "Challenges");
 }

@@ -103,7 +103,8 @@ extern uint8_t entitiesMap[MAP_TILES_WIDTH][MAP_MAX_HEIGHT];
 extern bool machinesOn;
 
 void initEntities();
-// Empties every machine and sets it back to how it was when it was built.
+// Empties every machine and sets it back to how it was when it was built. The same machines on the same cells run
+// the same from here, whatever order they were built in. Moves them within `entities`: keep no pointers to them.
 void resetEntities();
 // Whether an entity of `entityType` may be built on a map tile of `tileType` (MAP_*).
 bool canPlaceEntity(uint8_t tileType, uint8_t entityType);

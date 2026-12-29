@@ -1,6 +1,16 @@
 # Plan: ukończone kopalnie na karcie SD i ich przeglądarka
 
-Status: do zrobienia. Sprawdzone zostały możliwości sprzętu, bibliotek i emulatora; kodu jeszcze nie ma.
+Status: etapy 1–5 zrobione i sprawdzone na obrazach kart oraz w emulatorze. **Do zrobienia przed wydaniem: próby na
+konsoli** (patrz [Testy](#testy)).
+
+Zmiany względem planu:
+
+- Lista pokazuje najnowsze kopalnie na górze, a nie w kolejności folderu.
+- Numer nowego pliku ustalany jest przy każdym zapisie, bo kartę można w każdej chwili podmienić.
+- exFAT nie ma osobnego komunikatu: przy każdej karcie bez FAT16/FAT32 gra prosi o sformatowanie w FAT32.
+- Nieudany zapis pokazuje podsumowanie jako „SD failed” lub „SD full”. Przy braku karty nie pokazuje nic.
+- Każdy zapisany blok jest odczytywany i porównywany, a blok do zmiany czytany dwa razy, bo sumy kontrolne karty nie są sprawdzane.
+- Koszt: ok. 7,7 KB flasha zamiast 5 KB (obraz 49 448 B, zapas 984 B do granicy) i ok. 130 B RAM-u.
 
 ## Cel
 

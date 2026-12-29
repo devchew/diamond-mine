@@ -9,6 +9,7 @@
 #include <mine/ui/Dialog.h>
 #include <mine/ui/Menu.h>
 #include "../game/Game.h"
+#include "MineList.h"
 #include "Summary.h"
 
 static bool slotUsable(uint8_t position) {
@@ -57,14 +58,14 @@ inline void drawBar() {
 
     bool running = phase == Phase::Run;
     gfx_blit(SPR_BTN_PRIMARY, 0, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
-    gfx_text(17, 124, running ? "Hold: faster" : selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH ? "Remove"
+    gfx_text(17, 124, running ? "Hold: faster" : watching ? "Edit" : selectedHotbarPosition == HOTBAR_POSITION_DEMOLISH ? "Remove"
                                                                                                     : "Place",
              C_WHITE);
 
     Entity *e = getEntityAt(cursorX, cursorY);
-    if (!running && e && entityCanRotate(*e)) {
+    if (!running && (watching || (e && entityCanRotate(*e)))) {
         gfx_blit(SPR_BTN_SECONDARY, 44, 117, SPR_BTN_W, SPR_BTN_H, SPRITE_TRANSPARENT);
-        gfx_text(61, 124, "Rotate", C_WHITE);
+        gfx_text(61, 124, watching ? "Back" : "Rotate", C_WHITE);
     }
 
     gfx_blit(SPR_BUTTON_START, 96, 117, SPR_BUTTON_START_W, SPR_BUTTON_START_H, SPRITE_TRANSPARENT);
@@ -91,9 +92,12 @@ void updateUi() {
         updateSummary();
         return;
     }
+    if (watching && phase == Phase::Design && updateWatch()) {
+        return;
+    }
     // START: a press runs the mine, or stops it; held, it opens the menu.
     StartButton start = readStart();
-    if (start == StartButton::Hold) {
+    if (start == StartButton::Hold && !watching) {
         openMenu();
         return;
     }
@@ -105,7 +109,7 @@ void updateUi() {
             gameStart();
         }
     }
-    if (phase == Phase::Run) {
+    if (phase == Phase::Run || watching) {
         stopDragging();
         updateCursor(); // to look around; nothing can be changed
         return;
@@ -133,7 +137,11 @@ void drawUi() {
     drawToast();
     drawInfo("Ramp: deliver here");
     drawBar();
-    drawHotbar();
+    if (watching) {
+        drawWatch();
+    } else {
+        drawHotbar();
+    }
     drawMenu();
     drawDialog();
 }
