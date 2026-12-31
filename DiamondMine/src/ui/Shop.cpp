@@ -116,7 +116,7 @@ static void drawRow(uint8_t r) {
     gfx_fillRoundRect(2, y, 119, SHOP_ROW_H - 2, 2, selected ? C_SLATE : C_BLACK); // the right edge keeps the scroll arrows
     gfx_roundRect(2, y, 119, SHOP_ROW_H - 2, 2, frame);
 
-    char buf[24], *p;
+    char buf[28], *p; // the longest: "blows up a rock, have 255"
     const char *name;
     uint16_t price;
     if (r == SHOP_ROW_LAND) {
